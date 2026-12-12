@@ -37,6 +37,7 @@ COYOTE_FRAMES = 6        # you can still jump this many frames after running off
 BEETLE_SPEED = 0.4
 STOMP_BOUNCE = 4.0       # how high you bounce off a beetle
 MUSIC_VOLUME = 0.25      # 0 is silent, 1 is loudest
+VOICE = "Samantha"       # who cheers when you win. Try "Fred", "Zarvox" or "Whisper"
 
 # ------------------------------------------------------------------ THE LEVEL
 #   #  ground             =  floating platform      S  where Pip starts
@@ -429,9 +430,9 @@ while w.frame():
             music.stop()                       # quiet, so we can hear the cheer
             w.tone((523, 1046), 0.3, volume=0.2, shape="triangle")
             if pip["coins"] == 1:
-                w.say("You did it! You got 1 coin!")
+                w.say("You did it! You got 1 coin!", voice=VOICE)
             else:
-                w.say("You did it! You got %d coins!" % pip["coins"])
+                w.say("You did it! You got %d coins!" % pip["coins"], voice=VOICE)
     elif w.key_pressed("space"):
         start_level()
         music.play(SONG, loop=True, volume=MUSIC_VOLUME)
