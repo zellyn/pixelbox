@@ -391,6 +391,43 @@ while w.frame():
     w.sprite(x, 50, FISH, size=3, flip=speed &lt; 0)  # flip when swimming left
 </pre></div>
 
+<h3>Famous palettes</h3>
+<p>Pixel artists often choose a small set of colors that look good together and use only those.
+<code>palettes.py</code> comes with five famous ones: <code>PICO8</code>, <code>DB16</code>,
+<code>C64</code>, <code>DB32</code> and <code>ENDESGA32</code>. Each is just a palette dict, so you
+pass it to <code>w.sprite</code>. Run <code>python3 palettes.py</code> to see every color and its letter.</p>
+<p>The letters <code>k w a r o y g b n</code> are in every palette, so this one robot can be
+drawn five different ways:</p>
+<div class="example"><div class="bar"><span class="name">palettes_demo.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+from palettes import ALL
+
+BOT = [
+    "...kkkk...",
+    "..kaaaak..",
+    ".kawwwwak.",
+    ".kawkwkak.",
+    ".kaaaaaak.",
+    "..krrrrk..",
+    ".kbbbbbbk.",
+    "kybbggbbyk",
+    ".kbbbbbbk.",
+    "..kn..nk..",
+]
+
+w = Window(330, 90, title="Palettes", scale=2)
+
+while w.frame():
+    w.clear("darkgray")
+    x = 10
+    for name, palette in ALL.items():
+        w.sprite(x, 10, BOT, palette=palette, size=5)
+        w.text(x, 66, name, size=7)
+        x = x + 64
+</pre></div>
+<p>To start a new sprite file with one of these palettes, add its name when you open the editor:
+<code>python3 spriteedit.py my_art.py PICO8</code>.</p>
+
 <div class="note"><b>Drawing sprites is easier with the sprite editor.</b> Run
 <code>python3 spriteedit.py my_art.py</code> to paint sprites and animations with the mouse.
 <a href="#spriteedit">More about it below.</a></div>
@@ -980,6 +1017,7 @@ If your game draws it with <code>w.sprite(x, y, TREE)</code>, change that to
   <tr><td><code>w.polygon(points, color, thickness=0)</code></td><td>Shape through a list of <code>(x, y)</code> points.</td></tr>
   <tr><td><code>w.text(x, y, words, color="white", size=10)</code></td><td>Write text, top-left corner at x, y.</td></tr>
   <tr><td><code>w.text_width(words, size=10)</code></td><td>How many pixels wide the text is.</td></tr>
+  <tr><td><code>from palettes import PICO8</code></td><td>Famous color palettes for <code>w.sprite(..., palette=PICO8)</code>: PICO8 DB16 C64 DB32 ENDESGA32.</td></tr>
   <tr><td><code>music.play(song, loop=False, volume=0.5)</code></td><td>Play a song written as text (<code>import music</code> first). <a href="#music">How to write songs</a>.</td></tr>
   <tr><td><code>music.stop()</code> &nbsp; <code>music.playing()</code></td><td>Stop the song / is a song playing?</td></tr>
   <tr><td><code>w.sprite(x, y, picture, palette=None, size=1, flip=False)</code></td><td>Draw a picture made of letters. <code>flip=True</code> mirrors it.</td></tr>

@@ -242,6 +242,25 @@ assert abs((len(data) - 44) / 2 / m.RATE - 2.0) < 0.01, len(data)
 print("ok")
 '''
 
+PALETTES = r'''
+LIMIT = 3
+def script(w): pass
+import palettes, tempfile
+for name, p in palettes.ALL.items():
+    assert len(p) in (16, 32) and len(set(p.values())) == len(p), name
+    assert set("kwaroygbn") <= set(p), name + " is missing a shared letter"
+path = os.path.join(tempfile.mkdtemp(), "new_art.py")
+sys.argv = ["spriteedit.py", path, "endesga32"]
+import io, contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    exec(compile(open("spriteedit.py").read(), "spriteedit.py", "exec"),
+         dict(G, __file__=os.path.abspath("spriteedit.py")))
+ns = {}
+exec(open(path).read(), ns)
+assert ns["PALETTE"] == palettes.ENDESGA32 and "# rust" in open(path).read()
+print("ok")
+'''
+
 
 def main():
     good = True
@@ -255,6 +274,7 @@ def main():
     good &= run("platformer: a robot can finish the level", PLATFORMER_FINISH)
     tmp = os.path.join(tempfile.mkdtemp(), "art_copy.py")
     good &= run("music: notes, errors, rendering", MUSIC)
+    good &= run("palettes: shared letters, new editor file with a palette", PALETTES)
     good &= run("spriteedit: paint, frames, undo, new picture, save", EDITOR % {"tmp": tmp})
     print("\nall good" if good else "\nSOMETHING FAILED")
     sys.exit(0 if good else 1)

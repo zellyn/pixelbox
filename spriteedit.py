@@ -3,6 +3,7 @@ spriteedit.py - a flipbook editor for letter sprites, made with pixelbox.
 
     python3 spriteedit.py art.py        edit the pictures in art.py
     python3 spriteedit.py my_art.py     a new file is made if it doesn't exist
+    python3 spriteedit.py my_art.py PICO8   ...using colors from palettes.py
 
 It finds every picture in the file: a list of strings like
     COIN = ["..kk..", ".kyyk.", ...]
@@ -29,6 +30,7 @@ import tokenize
 from pixelbox import Window, COLORS, SPRITE_COLORS
 
 PATH = sys.argv[1] if len(sys.argv) > 1 else "art.py"
+START_PALETTE = sys.argv[2].upper() if len(sys.argv) > 2 else None   # for a new file
 
 NEW_FILE = '''"""
 %s - pictures made with spriteedit.py.
@@ -100,9 +102,24 @@ def read_file(path):
     return palette, notes, sprites
 
 
+def palette_lines(name):
+    """The lines of a palette in palettes.py, comments and all."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "palettes.py")
+    source = open(here).read()
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and node.targets[0].id == name:
+            return "".join(source.splitlines(True)[node.lineno:node.end_lineno - 1])
+    import palettes
+    sys.exit("palettes.py has no palette called %s. Try one of: %s"
+             % (name, " ".join(palettes.ALL)))
+
+
 def make_new_file(path):
-    letters = "".join('    "%s": "%s",\n' % (k, "#%02x%02x%02x" % COLORS[v])
-                      for k, v in SPRITE_COLORS.items())
+    if START_PALETTE:
+        letters = palette_lines(START_PALETTE)
+    else:
+        letters = "".join('    "%s": "%s",\n' % (k, "#%02x%02x%02x" % COLORS[v])
+                          for k, v in SPRITE_COLORS.items())
     blank = "".join('    "%s",\n' % ("." * 16) for i in range(16))
     open(path, "w").write(NEW_FILE % (os.path.basename(path), letters, blank))
 
