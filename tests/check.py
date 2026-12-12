@@ -212,7 +212,8 @@ Robot.mouse_pressed = lambda self, b="left": b == "left" and self.frame_count ==
 sys.argv = ["spriteedit.py", %(tmp)r]
 import io, contextlib
 with contextlib.redirect_stdout(io.StringIO()):
-    exec(compile(open("spriteedit.py").read(), "spriteedit.py", "exec"), G)
+    exec(compile(open("spriteedit.py").read(), "spriteedit.py", "exec"),
+         dict(G, __file__=os.path.abspath("spriteedit.py")))
 before = open("platformer_art.py").read().split("\n")
 after = open(%(tmp)r).read().split("\n")
 ns = {}
@@ -307,6 +308,31 @@ def quick():
           % len(sources) if good else "\nSOMETHING FAILED")
     sys.exit(0 if good else 1)
 
+PALETTE_SWITCH = r'''
+LIMIT = 20
+import shutil, palettes
+shutil.copy("platformer_art.py", %(tmp)r)
+steps = {3: "p", 5: "p", 7: "return", 9: "s"}
+def script(w):
+    w.keys_pressed = {steps[w.frame_count]} if w.frame_count in steps else set()
+sys.argv = ["spriteedit.py", %(tmp)r]
+import io, contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    exec(compile(open("spriteedit.py").read(), "spriteedit.py", "exec"),
+         dict(G, __file__=os.path.abspath("spriteedit.py")))
+ns = {}
+exec(open(%(tmp)r).read(), ns)
+assert ns["PALETTE"] == palettes.DB16, "the new palette was saved"
+used = set()
+for name, v in ns.items():
+    if name.isupper() and isinstance(v, list):
+        for f in (v if isinstance(v[0], list) else [v]):
+            used |= set("".join(f))
+assert used - {"."} <= set(palettes.DB16), "every picture uses the new letters"
+assert "# black" in open(%(tmp)r).read(), "color names came along"
+print("ok")
+'''
+
 
 def main():
     if "--quick" in sys.argv:
@@ -322,6 +348,8 @@ def main():
     good &= run("platformer: a robot can finish the level", PLATFORMER_FINISH)
     tmp = os.path.join(tempfile.mkdtemp(), "art_copy.py")
     good &= run("music: notes, errors, rendering", MUSIC)
+    tmp2 = os.path.join(tempfile.mkdtemp(), "art_copy.py")
+    good &= run("spriteedit: try palettes, keep DB16, save", PALETTE_SWITCH % {"tmp": tmp2})
     good &= run("palettes: shared letters, new editor file with a palette", PALETTES)
     good &= run("spriteedit: paint, frames, undo, new picture, save", EDITOR % {"tmp": tmp})
     print("\nall good" if good else "\nSOMETHING FAILED")

@@ -125,7 +125,7 @@
 </nav>
 
 <main>
-<h1><code>pixelbox</code> <span id="version">version 1.8</span></h1>
+<h1><code>pixelbox</code> <span id="version">version 1.9</span></h1>
 <p class="tagline">Make games and drawings in Python on a Mac. No installing, nothing to set up.</p>
 <p style="font-size: 0.9em; opacity: 0.75">Which version do you have? Run <code>python3 pixelbox.py</code>: the demo shows it.
 If a friend's number is bigger, theirs is newer.</p>
@@ -432,7 +432,8 @@ while w.frame():
         x = x + 64
 </pre></div>
 <p>To start a new sprite file with one of these palettes, add its name when you open the editor:
-<code>python3 spriteedit.py my_art.py PICO8</code>.</p>
+<code>python3 spriteedit.py my_art.py PICO8</code>. Or press <span class="keys">P</span> in the editor to
+see your pictures in each palette.</p>
 
 <div class="note"><b>Drawing sprites is easier with the sprite editor.</b> Run
 <code>python3 spriteedit.py my_art.py</code> to paint sprites and animations with the mouse.
@@ -1037,6 +1038,9 @@ like <code>my_art.py</code> to start a fresh file with one blank sprite.</p>
   <tr><td><span class="keys">C</span></td><td>clear this frame</td></tr>
   <tr><td><span class="keys">Z</span></td><td>undo</td></tr>
   <tr><td><span class="keys">A</span></td><td>add a new picture (type its name, then return)</td></tr>
+  <tr><td><span class="keys">P</span></td><td>try the <a href="#sprites">famous palettes</a> on your pictures. Press it again for the next one,
+    <span class="keys">return</span> to keep it, <span class="keys">escape</span> to go back. Keeping one
+    changes each color to the closest-looking color in the new palette (<span class="keys">Z</span> undoes it)</td></tr>
   <tr><td><span class="keys">shift</span> + arrows</td><td>make the picture wider, narrower, taller or shorter</td></tr>
   <tr><td><span class="keys">S</span></td><td>save (closing the window saves too, and the first save keeps a <code>.bak</code> copy of the original)</td></tr>
 </table>

@@ -18,6 +18,7 @@ comments and all, stays just how it was.
     O  onion skin: see the last frame faintly    , and .         slower / faster preview
     F  fill tool on/off      I  pick a color from the picture     H  flip this frame
     C  clear this frame      Z  undo             A  add a new picture
+    P  try the palettes from palettes.py: return keeps one, escape goes back
     shift + arrows   make the picture wider, narrower, taller, shorter
     S  save              (closing the window saves too)
 """
@@ -74,7 +75,10 @@ def is_animation(value):
 
 def read_file(path):
     """Find PALETTE and every picture in a Python file, without running it."""
-    text = open(path).read()
+    return read_text(open(path).read())
+
+
+def read_text(text):
     lines = text.split("\n")
     palette, notes, sprites = {}, {}, []
     for node in ast.parse(text).body:
@@ -115,6 +119,26 @@ def palette_lines(name):
              % (name, " ".join(palettes.ALL)))
 
 
+def other_palettes():
+    """Every palette in palettes.py, as (name, colors, notes), read without running it."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "palettes.py")
+    if not os.path.exists(here):
+        return []
+    source = open(here).read()
+    lines = source.split("\n")
+    found = []
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Dict):
+            try:
+                value = ast.literal_eval(node.value)
+            except ValueError:
+                continue                   # ALL = {"PICO8": PICO8, ...} isn't plain data
+            names = {key.value: comment_on(lines[key.lineno - 1]).lstrip("# ")
+                     for key in node.value.keys}
+            found.append((node.targets[0].id, value, names))
+    return found
+
+
 def make_new_file(path):
     if START_PALETTE:
         letters = palette_lines(START_PALETTE)
@@ -136,15 +160,40 @@ def sprite_text(sprite):
     return head + "\n" + body + "]"
 
 
+def palette_text():
+    rows = ""
+    for letter, color in palette.items():
+        note = notes.get(letter, "")
+        rows += '    "%s": %s,%s\n' % (letter, ('"%s"' % color) if isinstance(color, str)
+                                     else repr(color), ("   # " + note) if note else "")
+    return "PALETTE = {\n" + rows + "}"
+
+
+def with_new_palette(text):
+    """The file's text, with its PALETTE replaced (or added before the first picture)."""
+    lines = text.split("\n")
+    for node in ast.parse(text).body:
+        if (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id == "PALETTE"):
+            lines[node.lineno - 1:node.end_lineno] = palette_text().split("\n")
+            return "\n".join(lines)
+    first = min(s["start"] for s in read_text(text)[2])
+    lines[first - 1:first - 1] = palette_text().split("\n") + ["", ""]
+    return "\n".join(lines)
+
+
 def save():
-    global backed_up
+    global backed_up, palette_changed
     if not backed_up:
         shutil.copy(PATH, PATH + ".bak")      # keep the original, just in case
         backed_up = True
     text = open(PATH).read()
+    if palette_changed:
+        text = with_new_palette(text)
+        palette_changed = False
     lines = text.split("\n")
     # find where each picture is in the file *now*, in case it was edited meanwhile
-    where = {s["name"]: (s["start"], s["end"]) for s in read_file(PATH)[2]}
+    where = {s["name"]: (s["start"], s["end"]) for s in read_text(text)[2]}
     changed = [s for s in sprites if s["changed"] and s["name"] in where]
     for sprite in sorted(changed, key=lambda s: -where[s["name"]][0]):   # bottom first
         start, end = where[sprite["name"]]
@@ -172,6 +221,57 @@ def rgb(color):
     return (int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16))
 
 
+def closest(color, choices):
+    """The letter in choices (a palette) whose color looks most like color."""
+    r, g, b = rgb(color)
+    def difference(letter):
+        r2, g2, b2 = rgb(choices[letter])
+        redness = (r + r2) / 2                 # eyes see some differences more than others
+        return ((2 + redness / 256) * (r - r2) ** 2 + 4 * (g - g2) ** 2
+                + (2 + (255 - redness) / 256) * (b - b2) ** 2)
+    return min(choices, key=difference)
+
+
+def translation(new_palette):
+    """For each letter in our palette, the closest-looking letter in new_palette."""
+    return {letter: closest(color, new_palette) for letter, color in palette.items()}
+
+
+def use_palette(new_palette, new_notes):
+    """Make new_palette the colors we paint with (the pictures don't change)."""
+    global palette, notes, colors, letters, paint
+    palette, notes = dict(new_palette), dict(new_notes)
+    colors = dict(SPRITE_COLORS)
+    colors.update(palette)
+    for s in sprites:                             # letters with no color show up pink
+        for f in s["frames"]:
+            for row in f:
+                for letter in row:
+                    if letter not in colors and letter != ".":
+                        colors[letter] = "#ff00ff"
+    letters = list(palette) or list(SPRITE_COLORS)
+    if paint not in letters:
+        paint = letters[0]
+
+
+def keep_palette(name, new_palette, new_notes):
+    """Switch to new_palette for real: every picture gets the closest-looking letters."""
+    global palette_changed, paint
+    change = translation(new_palette)
+    undo_stack.append(("palette", palette, notes,
+                       [(s, [list(f) for f in s["frames"]]) for s in sprites], current, frame))
+    for s in sprites:
+        s["frames"] = [["".join(change.get(ch, ch) for ch in row) for row in f]
+                       for f in s["frames"]]
+        s["changed"] = True
+    paint = change.get(paint, paint)
+    use_palette(new_palette, new_notes)
+    palette_changed = True
+    merged = len(change) - len(set(change.values()))
+    say("now using %s%s.  Z undoes it" % (
+        name, " (%d of your colors had to share)" % merged if merged else ""))
+
+
 # ------------------------------------------------------------------ EDITING
 def picture():
     return current["frames"][frame]
@@ -184,8 +284,16 @@ def remember():
 
 
 def undo():
-    global current, frame
-    if undo_stack:
+    global current, frame, palette_changed
+    if undo_stack and undo_stack[-1][0] == "palette":     # undo a palette switch
+        tag, old_palette, old_notes, saved, current, frame = undo_stack.pop()
+        for sprite, frames in saved:
+            sprite["frames"] = frames
+            sprite["changed"] = True
+        use_palette(old_palette, old_notes)
+        palette_changed = True
+        say("back to the old colors")
+    elif undo_stack:
         sprite, frames, old_frame = undo_stack.pop()
         sprite["frames"] = frames
         sprite["changed"] = True
@@ -259,19 +367,14 @@ palette, notes, sprites = read_file(PATH)
 if not sprites:
     sys.exit("No pictures found in %s. A picture is a list of strings, all the same length."
              % PATH)
-colors = dict(SPRITE_COLORS)
-colors.update(palette)
-for s in sprites:                                 # letters with no color show up pink
-    for f in s["frames"]:
-        for row in f:
-            for letter in row:
-                if letter not in colors and letter != ".":
-                    colors[letter] = "#ff00ff"
-letters = list(palette) or list(SPRITE_COLORS)
+paint = None
+use_palette(palette, notes)
+choices = [None] + other_palettes()     # choices[1:] are the palettes P lets you try
+trying = None                     # the number of the palette being tried out, or None
+palette_changed = False
 
 w = Window(480, 300, title="Sprite editor - " + PATH, scale=2, smooth=False)
 current, frame = sprites[0], 0
-paint = letters[0]
 undo_stack = []
 onion = False
 fill_tool = False
@@ -302,8 +405,22 @@ while w.frame():
                 say("made " + naming)
             naming = None
     else:
+        # ------------------------------------------------------ trying palettes
+        if w.key_pressed("p"):
+            if len(choices) < 2:
+                say("palettes.py needs to be in the same folder to try other palettes")
+            else:
+                trying = (trying or 0) + 1
+                if trying == len(choices):           # tried them all: back to our own
+                    trying = None
+                    say("back to this file's colors")
+        if trying is not None and w.key_pressed("escape"):
+            trying = None
+        if trying is not None and w.key_pressed("return"):
+            keep_palette(*choices[trying])
+            trying = None
         # ------------------------------------------------------ keys
-        shift = w.key_down("shift")
+        shift = w.key_down("shift") and trying is None
         if shift:
             if w.key_pressed("right"): resize(1, 0)
             if w.key_pressed("left"): resize(-1, 0)
@@ -317,40 +434,42 @@ while w.frame():
                 frame = (frame + 1) % len(current["frames"])
             if w.key_pressed("left"):
                 frame = (frame - 1) % len(current["frames"])
-        if w.key_pressed("n"):
+        if trying is not None:
+            pass                                     # no painting while trying palettes
+        elif w.key_pressed("n"):
             remember()
             current["frames"].insert(frame + 1, list(picture()))
             frame += 1
             current["changed"] = True
             make_animation_note()
-        if w.key_pressed("backspace") and len(current["frames"]) > 1:
+        if trying is None and w.key_pressed("backspace") and len(current["frames"]) > 1:
             remember()
             del current["frames"][frame]
             frame = min(frame, len(current["frames"]) - 1)
             current["changed"] = True
-        if w.key_pressed("o"):
+        if trying is None and w.key_pressed("o"):
             onion = not onion
-        if w.key_pressed("f"):
+        if trying is None and w.key_pressed("f"):
             fill_tool = not fill_tool
-        if w.key_pressed("i"):
+        if trying is None and w.key_pressed("i"):
             picking = True
-        if w.key_pressed("h"):
+        if trying is None and w.key_pressed("h"):
             remember()
             current["frames"][frame] = [row[::-1] for row in picture()]
             current["changed"] = True
-        if w.key_pressed("c"):
+        if trying is None and w.key_pressed("c"):
             remember()
             current["frames"][frame] = ["." * width] * height
             current["changed"] = True
-        if w.key_pressed("z"):
+        if trying is None and w.key_pressed("z"):
             undo()
-        if w.key_pressed(","):
+        if trying is None and w.key_pressed(","):
             preview_speed = max(1, preview_speed - 1)
-        if w.key_pressed("."):
+        if trying is None and w.key_pressed("."):
             preview_speed = min(30, preview_speed + 1)
-        if w.key_pressed("a"):
+        if trying is None and w.key_pressed("a"):
             naming = ""
-        if w.key_pressed("s"):
+        if trying is None and w.key_pressed("s"):
             save()
 
     # keep the chosen picture visible in the list (27 names fit)
@@ -362,7 +481,7 @@ while w.frame():
     mx, my = w.mouse_x, w.mouse_y
     col, row = int((mx - gx) // cell), int((my - gy) // cell)
     in_grid = mx >= gx and my >= gy and col < width and row < height
-    if in_grid:
+    if in_grid and trying is None:
         if w.mouse_pressed() or w.mouse_pressed("right"):
             if picking:
                 if picture()[row][col] != ".":
@@ -383,7 +502,7 @@ while w.frame():
                 current, frame = s, 0
         for i, letter in enumerate(letters):                # palette
             px, py = 352 + (i % 6) * 21, 16 + (i // 6) * 15
-            if px <= mx < px + 19 and py <= my < py + 13:
+            if px <= mx < px + 19 and py <= my < py + 13 and trying is None:
                 paint = letter
         for i in range(len(current["frames"])):             # frame strip
             fx = 108 + i * 34
@@ -393,6 +512,14 @@ while w.frame():
     # ---------------------------------------------------------- drawing
     width, height, cell, gx, gy = layout()          # so might the mouse
     in_grid = in_grid and col < width and row < height
+    if trying:                  # show every letter in the color it would become
+        name, tried, tried_notes = choices[trying]
+        change = translation(tried)
+        show = dict(colors)
+        show.update({letter: tried[new] for letter, new in change.items()})
+        show_letters, show_colors, show_notes = list(tried), tried, tried_notes
+    else:
+        show, show_letters, show_colors, show_notes = colors, letters, colors, notes
     w.clear("#3a3852")
     w.text(4, 3, PATH, "#a7a5bd", 7)
     for i, s in enumerate(sprites[list_top:list_top + 27]):
@@ -412,23 +539,28 @@ while w.frame():
             if letter == ".":
                 w.rect(x, y, cell, cell, "#b4b2c8" if (r + c) % 2 else "#9c9ab4")
                 if before and before[r][c] != ".":
-                    w.rect(x, y, cell, cell, rgb(colors[before[r][c]]) + (90,))
+                    w.rect(x, y, cell, cell, rgb(show[before[r][c]]) + (90,))
             else:
-                w.rect(x, y, cell, cell, colors[letter])
+                w.rect(x, y, cell, cell, show[letter])
     w.rect(gx - 1, gy - 1, cell * width + 2, cell * height + 2, "#5f5c78", thickness=1)
     if in_grid:
         w.rect(gx + col * cell, gy + row * cell, cell, cell, "white", thickness=1)
 
     # the palette
-    w.text(352, 3, "colors", "#a7a5bd", 7)
-    for i, letter in enumerate(letters):
+    w.text(352, 3, choices[trying][0] if trying else "colors",
+           "yellow" if trying else "#a7a5bd", 7)
+    for i, letter in enumerate(show_letters):
         px, py = 352 + (i % 6) * 21, 16 + (i // 6) * 15
-        w.rect(px, py, 19, 13, colors[letter])
-        w.text(px + 1, py + 1, letter, "black" if sum(rgb(colors[letter])) > 380 else "white", 6)
-        if letter == paint:
+        w.rect(px, py, 19, 13, show_colors[letter])
+        w.text(px + 1, py + 1, letter,
+               "black" if sum(rgb(show_colors[letter])) > 380 else "white", 6)
+        if letter == paint and not trying:
             w.rect(px - 2, py - 2, 23, 17, "white", thickness=1)
-    py = 16 + ((len(letters) + 5) // 6) * 15 + 2
-    w.text(352, py, '"%s" %s' % (paint, notes.get(paint, "")), "white", 6)
+    py = 16 + ((len(show_letters) + 5) // 6) * 15 + 2
+    if trying:
+        w.text(352, py, "%d colors" % len(show_letters), "white", 6)
+    else:
+        w.text(352, py, '"%s" %s' % (paint, notes.get(paint, "")), "white", 6)
     tool = "pick a color" if picking else ("fill" if fill_tool else "pencil")
     w.text(352, py + 10, "tool: " + tool + ("   onion" if onion else ""), "#a7a5bd", 6)
 
@@ -440,7 +572,7 @@ while w.frame():
     size = max(1, min(120 // width, 70 // height, 4))
     w.rect(352, py + 11, 124, 76, "#7ec4f0")
     w.sprite(352 + (124 - width * size) // 2, py + 11 + (76 - height * size) // 2,
-             shown, colors, size=size)
+             shown, show, size=size)
 
     # the frame strip
     for i, f in enumerate(frames):
@@ -449,21 +581,25 @@ while w.frame():
             break
         w.rect(fx, 250, 32, 32, "#a8a6be")
         s = max(1, min(30 // width, 30 // height))
-        w.sprite(fx + (32 - width * s) // 2, 250 + (32 - height * s) // 2, f, colors, size=s)
+        w.sprite(fx + (32 - width * s) // 2, 250 + (32 - height * s) // 2, f, show, size=s)
         w.rect(fx, 250, 32, 32, "white" if i == frame else "#5f5c78", thickness=1)
     w.text(108, 240, "frame %d of %d   (%d x %d)" % (frame + 1, len(frames), width, height),
            "#a7a5bd", 6)
 
     # help, or the name being typed, or a message
-    if naming is not None:
+    if trying:
+        w.rect(0, 286, 480, 14, "#3b3760")
+        w.text(4, 288, "trying %s (%d of %d):  P next   return keeps it   escape goes back"
+               % (choices[trying][0], trying, len(choices) - 1), "yellow", 7)
+    elif naming is not None:
         w.rect(0, 286, 480, 14, "#3b3760")
         w.text(4, 288, "name for the new picture: " + naming + "_   (return / escape)", "yellow", 7)
     elif w.time - message_time < 4:
         w.text(4, 288, message, "yellow", 7)
     else:
         w.text(4, 288, "arrows: picture/frame   N new frame   O onion   F fill   I pick   "
-                       "Z undo   S save", "#a7a5bd", 6)
+                       "P palettes   Z undo   S save", "#a7a5bd", 6)
 
-if any(s["changed"] for s in sprites):
+if any(s["changed"] for s in sprites) or palette_changed:
     save()
     print("saved your changes to", PATH)
