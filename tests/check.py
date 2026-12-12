@@ -47,6 +47,9 @@ class Robot(pixelbox.Window):
         return still_open
 
 pixelbox.Window = Robot
+import music
+music.play = lambda song, loop=False, volume=0.5: (music._read_song(song), music._render(song))
+music.playing = lambda: False
 G = {"__name__": "__main__"}
 '''
 
@@ -220,6 +223,25 @@ assert after[:40] == before[:40], "comments and palette untouched"
 print("ok")
 '''
 
+MUSIC = r'''
+LIMIT = 1
+import music as m
+assert abs(m._frequency("a", "") - 440) < 0.01 and abs(m._frequency("c5", "") - 523.25) < 0.01
+assert abs(m._frequency("c#", "") - m._frequency("db", "")) < 0.01
+events, beats = m._read_line("c . - e | k", "")
+assert beats == 5 and [e[:2] for e in events] == [[0, 2], [3, 1], [4, 1]], events
+assert events[2][2] == "kick", events
+for bad in ["c q", "c55", "h#"]:
+    try:
+        m._read_song(bad)
+        raise AssertionError("no error for " + bad)
+    except ValueError:
+        pass
+data = m._render({"tempo": 120, "patterns": {"p": {"a": "c d", "b": "k s h -"}}})
+assert abs((len(data) - 44) / 2 / m.RATE - 2.0) < 0.01, len(data)
+print("ok")
+'''
+
 
 def main():
     good = True
@@ -232,6 +254,7 @@ def main():
     good &= run("platformer: rules (stomp, ouch, coins, water, patrols)", PLATFORMER_RULES)
     good &= run("platformer: a robot can finish the level", PLATFORMER_FINISH)
     tmp = os.path.join(tempfile.mkdtemp(), "art_copy.py")
+    good &= run("music: notes, errors, rendering", MUSIC)
     good &= run("spriteedit: paint, frames, undo, new picture, save", EDITOR % {"tmp": tmp})
     print("\nall good" if good else "\nSOMETHING FAILED")
     sys.exit(0 if good else 1)

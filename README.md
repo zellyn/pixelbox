@@ -22,6 +22,7 @@ keyboard, mouse, Mac system sounds, retro beeps and slides, and speech (`w.say("
 |---|---|
 | `pixelbox.py` | the whole library: one file, standard library only |
 | `pixelbox-manual.html` | the manual: open it in a browser. 20 example programs with Copy buttons |
+| `music.py` | songs written as text: `music.play("c d e f g . . -")`, with patterns, instruments and drums |
 | `dogfight.py` | a two-player game: three keys each (A S D and J K L) |
 | `platformer.py` + `art.py` | *Pip's Big Day*, a scrolling platformer. All the art is letters in `art.py` |
 | `spriteedit.py` | a flipbook sprite editor that loads and saves files like `art.py` |
@@ -34,6 +35,7 @@ Put the files in one folder, then:
 ```
 python3 dogfight.py
 python3 platformer.py
+python3 music.py
 python3 spriteedit.py art.py
 ```
 

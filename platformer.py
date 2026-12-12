@@ -17,6 +17,7 @@ import random
 
 from pixelbox import Window
 from art import *        # all the pictures: PIP_RUN, COIN, TREE, PALETTE...
+import music             # songs written as text (see music.py)
 
 # ------------------------------------------------------------------ SETTINGS
 WIDTH = 320              # the screen is 320 x 192 pixels...
@@ -35,6 +36,7 @@ COYOTE_FRAMES = 6        # you can still jump this many frames after running off
 
 BEETLE_SPEED = 0.4
 STOMP_BOUNCE = 4.0       # how high you bounce off a beetle
+MUSIC_VOLUME = 0.25      # 0 is silent, 1 is loudest
 
 # ------------------------------------------------------------------ THE LEVEL
 #   #  ground             =  floating platform      S  where Pip starts
@@ -387,8 +389,34 @@ def draw_hud():
 
 
 # ------------------------------------------------------------------ THE GAME
+# Pip's song. Each word is one beat; "." holds a note, "-" is quiet, k s h are drums.
+SONG = {
+    "tempo": 300,
+    "instruments": {"tune": "square", "bass": "triangle"},
+    "patterns": {
+        "main": {
+            "tune":  "c5 . e5 g5 | a5 g5 e5 . | f5 . a5 f5 | e5 . c5 . | "
+                     "d5 . f5 a5 | g5 f5 e5 d5 | e5 c5 d5 b4 | c5 . . - ",
+            "bass":  "c3 g3 c3 g3 | a2 e3 a2 e3 | f2 c3 f2 c3 | c3 g3 c3 g3 | "
+                     "d3 a3 d3 a3 | g2 d3 g2 d3 | c3 . g2 . | c3 g2 c3 - ",
+            "drums": "k h s h | k h s h | k h s h | k h s h | "
+                     "k h s h | k h s h | k h s h | k h s s ",
+        },
+        "middle": {
+            "tune":  "a5 . a5 g5 | f5 . e5 . | g5 . g5 f5 | e5 . d5 . | "
+                     "f5 . f5 e5 | d5 . c5 . | d5 e5 f5 d5 | g5 . . - ",
+            "bass":  "f2 c3 f2 c3 | f2 c3 f2 c3 | c3 g3 c3 g3 | c3 g3 c3 g3 | "
+                     "d3 a3 d3 a3 | a2 e3 a2 e3 | g2 d3 g2 d3 | g2 d3 g2 b2 ",
+            "drums": "k h s h | k h s h | k h s h | k h s h | "
+                     "k h s h | k h s h | k h s h | k s k s ",
+        },
+    },
+    "order": ["main", "main", "middle", "main"],
+}
+
 w = Window(WIDTH, HEIGHT, title="Pip's Big Day", scale=SCALE, smooth=False)
 start_level()
+music.play(SONG, loop=True, volume=MUSIC_VOLUME)
 
 while w.frame():
     if not won:
@@ -398,6 +426,7 @@ while w.frame():
         move_beetles()
         if pip["x"] + pip["width"] > flag["x"] + 6:
             won = True
+            music.stop()                       # quiet, so we can hear the cheer
             w.tone((523, 1046), 0.3, volume=0.2, shape="triangle")
             if pip["coins"] == 1:
                 w.say("You did it! You got 1 coin!")
@@ -405,6 +434,7 @@ while w.frame():
                 w.say("You did it! You got %d coins!" % pip["coins"])
     elif w.key_pressed("space"):
         start_level()
+        music.play(SONG, loop=True, volume=MUSIC_VOLUME)
     move_sparks()
     move_camera()
 
@@ -427,5 +457,7 @@ while w.frame():
 #  * Add checkpoints, so an ouch sends you back to the last one instead of the start.
 #  * Make beetles faster as you collect more coins.
 #  * Add a timer and show how fast you finished.
+#  * Write your own SONG. Try "piano" or "bell" for the tune.
+#  * Press M to turn the music off and on.
 #  * Have the computer say something funny when you fall in a hole.
 #  * Make a second level that starts when you reach the flag.

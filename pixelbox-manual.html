@@ -104,6 +104,7 @@
   <div class="group">Noise</div>
   <a href="#sounds">Sounds &amp; beeps</a>
   <a href="#talking">Talking</a>
+  <a href="#music">Music</a>
   <a href="#voice-explorer">Voice explorer</a>
   <div class="group">Projects</div>
   <a href="#bounce">Bouncing ball</a>
@@ -608,6 +609,84 @@ while w.frame():
 </pre></div>
 
 <!-- ============================================================ -->
+<h2 id="music">Music</h2>
+<p><code>music.py</code> comes with pixelbox and plays songs that you write as text. Put it in the
+same folder and <code>import music</code>. Every word is one beat:</p>
+<table>
+  <tr><th>write</th><th>to get</th></tr>
+  <tr><td><code>c d e f g a b</code></td><td>notes, in the middle of the keyboard</td></tr>
+  <tr><td><code>c5</code> &nbsp; <code>g3</code></td><td>a number picks the octave. <code>c5</code> is higher than <code>c</code>, <code>c3</code> is lower</td></tr>
+  <tr><td><code>c#</code> &nbsp; <code>eb</code></td><td><code>#</code> is sharp (a little higher), <code>b</code> is flat (a little lower): the black keys</td></tr>
+  <tr><td><code>.</code></td><td>keep the note before going for one more beat</td></tr>
+  <tr><td><code>-</code></td><td>quiet for one beat</td></tr>
+  <tr><td><code>k</code> &nbsp; <code>s</code> &nbsp; <code>h</code></td><td>drums: kick, snare, hi-hat</td></tr>
+  <tr><td><code>|</code></td><td>a bar line. It does nothing; it just makes the song easier to read</td></tr>
+</table>
+<div class="example"><div class="bar"><span class="name">tune.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+import music
+
+w = Window(200, 80, title="Tune")
+music.play("c d e c | c d e c | e f g . | e f g . ")
+
+while w.frame():
+    w.clear("navy")
+    if music.playing():
+        w.text(10, 30, "la la la...")
+    else:
+        w.text(10, 30, "Press space to play again")
+        if w.key_pressed("space"):
+            music.play("c d e c | c d e c | e f g . | e f g . ")
+</pre></div>
+
+<h3>Songs with parts</h3>
+<p>A real song has several lines playing at once (a tune, a bass line, drums), each with its own
+instrument. Lines that play together make a <b>pattern</b>, and the <b>order</b> says which
+patterns to play, one after another. Keep the lines in a pattern the same length so they stay together.</p>
+<p>The instruments are <code>"square"</code>, <code>"triangle"</code>, <code>"sine"</code>,
+<code>"piano"</code> and <code>"bell"</code>. Drums work in any line. <code>tempo</code> is how
+many beats there are in a minute: bigger is faster.</p>
+<div class="example"><div class="bar"><span class="name">song.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+import music
+
+SONG = {
+    "tempo": 240,
+    "instruments": {"tune": "piano", "bass": "triangle"},
+    "patterns": {
+        "verse": {
+            "tune":  "e5 . g5 e5 | d5 c5 d5 . | e5 . g5 a5 | g5 . . - ",
+            "bass":  "c3 . g3 . | g2 . d3 . | a2 . e3 . | g2 . d3 . ",
+            "drums": "k h s h | k h s h | k h s h | k h s s ",
+        },
+        "ending": {
+            "tune":  "a5 . g5 e5 | f5 e5 d5 . | e5 d5 c5 d5 | c5 . . - ",
+            "bass":  "f2 . c3 . | g2 . d3 . | a2 . g2 . | c3 . c3 - ",
+            "drums": "k h s h | k h s h | k h s h | k k s - ",
+        },
+    },
+    "order": ["verse", "ending", "verse", "ending"],
+}
+
+w = Window(240, 80, title="Song")
+music.play(SONG, loop=True)        # loop=True: start again at the end
+
+while w.frame():
+    w.clear("purple")
+    w.text(10, 20, "space: stop / start")
+    if w.key_pressed("space"):
+        if music.playing():
+            music.stop()
+        else:
+            music.play(SONG, loop=True)
+</pre></div>
+<div class="note"><b>Making up tunes:</b> start with notes from just <code>c d e g a</code> (no f or b).
+Almost anything you write with those five sounds nice. Ending on <code>c</code> sounds finished;
+ending on anything else sounds like the song wants to keep going. For background music in a game,
+use <code>music.play(SONG, loop=True, volume=0.3)</code> so sound effects can still be heard.
+<code>python3 music.py</code> plays a demo, and <code>platformer.py</code> has a full song to look at.</div>
+
+<!-- ============================================================ -->
 <h2 id="bounce">Project: bouncing ball</h2>
 <p>Keep the ball's speed in two variables, <code>dx</code> (sideways) and <code>dy</code> (up and down).
 When it hits a wall, flip the speed around.</p>
@@ -901,6 +980,8 @@ If your game draws it with <code>w.sprite(x, y, TREE)</code>, change that to
   <tr><td><code>w.polygon(points, color, thickness=0)</code></td><td>Shape through a list of <code>(x, y)</code> points.</td></tr>
   <tr><td><code>w.text(x, y, words, color="white", size=10)</code></td><td>Write text, top-left corner at x, y.</td></tr>
   <tr><td><code>w.text_width(words, size=10)</code></td><td>How many pixels wide the text is.</td></tr>
+  <tr><td><code>music.play(song, loop=False, volume=0.5)</code></td><td>Play a song written as text (<code>import music</code> first). <a href="#music">How to write songs</a>.</td></tr>
+  <tr><td><code>music.stop()</code> &nbsp; <code>music.playing()</code></td><td>Stop the song / is a song playing?</td></tr>
   <tr><td><code>w.sprite(x, y, picture, palette=None, size=1, flip=False)</code></td><td>Draw a picture made of letters. <code>flip=True</code> mirrors it.</td></tr>
   <tr><td><code>w.key_down(name)</code></td><td>True while the key is held.</td></tr>
   <tr><td><code>w.key_pressed(name)</code></td><td>True in the frame the key goes down.</td></tr>

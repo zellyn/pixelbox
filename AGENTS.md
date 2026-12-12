@@ -9,8 +9,9 @@ no third-party packages.
 
 - **Python 3.9 syntax only.** No `match`, no `X | Y` type unions, no 3.10+ features.
   Check with: `python3 -c "import ast; ast.parse(open('pixelbox.py').read(), feature_version=(3, 9))"`
-- **`pixelbox.py` stays one self-contained file.** Kids get it by email and drop it next
-  to their own programs.
+- **`pixelbox.py` stays one self-contained file**, and lean. Kids get it by email and drop it next
+  to their own programs. Bigger optional features go in their own module next to it, like
+  `music.py`, which borrows pixelbox's ctypes helpers.
 - **The code is read by kids.** The games (`dogfight.py`, `platformer.py`) and the manual
   examples are teaching material: plain names, small functions, comments that explain
   *why*, settings at the top, remix ideas at the bottom. Prefer dictionaries and
@@ -45,7 +46,7 @@ blocked (it can be emailed). **Rebuild it whenever any file in it changes**, in 
 commit:
 
 ```
-rm -f pixelbox.zip && zip -X -q pixelbox.zip pixelbox.py pixelbox-manual.html dogfight.py platformer.py art.py spriteedit.py README.md
+rm -f pixelbox.zip && zip -X -q pixelbox.zip pixelbox.py pixelbox-manual.html music.py dogfight.py platformer.py art.py spriteedit.py README.md
 ```
 
 Keep it to the files a kid needs. No tests, no AGENTS.md.
