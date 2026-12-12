@@ -1,5 +1,7 @@
 # pixelbox
 
+**Version 1.8**: download `pixelbox_1.8.zip` (above, in the file list), unzip it, and you're ready.
+
 Simple, self-contained Python graphics for kids, on macOS. It works with the `python3`
 that comes with the Mac: nothing to install, no `pip`, no Tk.
 
@@ -27,7 +29,7 @@ keyboard, mouse, Mac system sounds, retro beeps and slides, and speech (`w.say("
 | `dogfight.py` | a two-player game: three keys each (A S D and J K L) |
 | `platformer.py` | *Pip's Big Day*, a scrolling platformer. Its pictures are letters in `platformer_art.py`, its songs are text in `platformer_music.py` |
 | `spriteedit.py` | a flipbook sprite editor that loads and saves files like `platformer_art.py` |
-| `pixelbox.zip` | all of the above in one download, for email or where GitHub is blocked |
+| `pixelbox_1.N.zip` | all of the above in one download, for email or where GitHub is blocked |
 
 ## Getting started
 

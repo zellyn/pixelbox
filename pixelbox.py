@@ -15,7 +15,7 @@ Nothing to install: put this file in the same folder as your program.
         w.text(10, 10, "Hello!")
 
 (0, 0) is the TOP-LEFT corner. x goes right, y goes DOWN.
-Run this file by itself (python3 pixelbox.py) to see a demo.
+Run this file by itself (python3 pixelbox.py) to see a demo, and which version you have.
 
 DRAWING   color can be a name ("red"), a hex code ("#ff8800") or (255, 136, 0)
     w.clear(color)
@@ -110,6 +110,8 @@ SPRITE_COLORS = {
     "y": "yellow", "g": "green", "b": "blue", "c": "cyan", "p": "pink",
     "u": "purple", "n": "brown",
 }
+
+VERSION = "1.8"           # which pixelbox this is (python3 pixelbox.py shows it)
 
 SOUNDS = ("Basso Blow Bottle Frog Funk Glass Hero Morse Ping Pop "
           "Purr Sosumi Submarine Tink").split()
@@ -743,5 +745,6 @@ if __name__ == "__main__":
         w.line(0, 140, 240, 140, "white")
         w.sprite(x, y, SMILEY, size=2)
         w.text(8, 8, "pixelbox works!", "yellow", 12)
+        w.text(180, 146, "version " + VERSION, "gray", 8)
         w.text(8, 26, "arrows move, click or space for sound", "lightgray", 8)
         w.text(8, 146, "mouse %d, %d" % (w.mouse_x, w.mouse_y), "sky", 8)

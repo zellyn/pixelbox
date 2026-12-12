@@ -44,17 +44,23 @@ When changing how something looks, render it and look at it. Grab the canvas wit
 `pixelbox._cgMakeImage(w._bitmap)` and save it as a PNG through `NSBitmapImageRep`
 (see the history of `tests/` for examples), or take a screenshot of the window.
 
-## The zip
+## Versions and the zip
 
-`pixelbox.zip` is for getting the files onto a school computer where GitHub may be
-blocked (it can be emailed). **Rebuild it whenever any file in it changes**, in the same
-commit:
+Kids pass these files around, so every release has a number, and the zip is named after
+it (`pixelbox_1.42.zip`) so it's easy to tell which copy is newer. The zip is for getting
+the files onto a school computer where GitHub may be blocked (it can be emailed).
+
+**Right before every commit that changes a file kids get**, run:
 
 ```
-rm -f pixelbox.zip && zip -X -q pixelbox.zip pixelbox.py pixelbox-manual.html music.py palettes.py dogfight.py platformer.py platformer_art.py platformer_music.py spriteedit.py README.md
+/usr/bin/python3 tools/release.py
 ```
 
-Keep it to the files a kid needs. No tests, no AGENTS.md.
+It sets the version to `1.<commit count, including the commit about to be made>`, stamps it
+into `pixelbox.py` (`VERSION`, shown by the demo), the top of the manual and the README,
+deletes the old zip and builds the new one. Then commit everything, the zip included,
+in that one commit. The list of files in the zip is `FILES` in `tools/release.py`: only
+what a kid needs. No tests, no AGENTS.md. Add new kid-facing files to it.
 
 ## How pixelbox works (for changing it)
 

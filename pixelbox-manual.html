@@ -86,6 +86,7 @@
   .instruments { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
   .instruments code { padding: 2px 7px; border-radius: 6px; }
   .instruments code.silly { background: #ffd84a; color: #3a2a00; }
+  #version { font-size: 0.45em; font-weight: normal; opacity: 0.6; margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -124,8 +125,10 @@
 </nav>
 
 <main>
-<h1><code>pixelbox</code></h1>
+<h1><code>pixelbox</code> <span id="version">version 1.8</span></h1>
 <p class="tagline">Make games and drawings in Python on a Mac. No installing, nothing to set up.</p>
+<p style="font-size: 0.9em; opacity: 0.75">Which version do you have? Run <code>python3 pixelbox.py</code>: the demo shows it.
+If a friend's number is bigger, theirs is newer.</p>
 
 <p>pixelbox is a single file, <code>pixelbox.py</code>. It gives you a window you can draw in, and it
 tells you which keys are pressed and where the mouse is. It can also play beeps and make the computer talk.</p>
