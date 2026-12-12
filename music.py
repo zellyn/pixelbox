@@ -33,8 +33,15 @@ A whole song has patterns (lines that play together) and an order:
 
 Instruments: square, triangle, sine, piano, bell. A line with no instrument is square.
 Drum letters work in any line.
+
+MIDI INSTRUMENTS: the Mac also has a built-in orchestra of 128 instruments, like
+"trumpet", "choir", "banjo" or "steel drums", and some silly ones: "helicopter",
+"applause", "bird", "telephone", "seashore", "gunshot". print(music.MIDI_INSTRUMENTS)
+lists them all. If any line in a song uses one, the whole song plays on the orchestra,
+and the drum letters play real drums.
 """
 import array
+import ctypes
 import io
 import math
 import random
@@ -48,6 +55,30 @@ INSTRUMENTS = ("square", "triangle", "sine", "piano", "bell")
 RATE = 22050                                  # samples per second
 NOTES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 DRUMS = {"k": "kick", "s": "snare", "h": "hat"}
+
+# The General MIDI instruments, in their standard order (so "trumpet" is number 56).
+MIDI_INSTRUMENTS = (
+    "grand piano, bright piano, electric grand, honky tonk, electric piano, electric piano 2, "
+    "harpsichord, clavinet, celesta, glockenspiel, music box, vibraphone, marimba, xylophone, "
+    "tubular bells, dulcimer, organ, percussive organ, rock organ, church organ, reed organ, "
+    "accordion, harmonica, tango accordion, nylon guitar, steel guitar, jazz guitar, "
+    "clean guitar, muted guitar, overdrive guitar, distortion guitar, guitar harmonics, "
+    "acoustic bass, fingered bass, picked bass, fretless bass, slap bass, slap bass 2, "
+    "synth bass, synth bass 2, violin, viola, cello, contrabass, tremolo strings, pizzicato, "
+    "harp, timpani, strings, slow strings, synth strings, synth strings 2, choir, voice oohs, "
+    "synth voice, orchestra hit, trumpet, trombone, tuba, muted trumpet, french horn, brass, "
+    "synth brass, synth brass 2, soprano sax, alto sax, tenor sax, baritone sax, oboe, "
+    "english horn, bassoon, clarinet, piccolo, flute, recorder, pan flute, bottle, shakuhachi, "
+    "whistle, ocarina, square lead, saw lead, calliope, chiff, charang, voice lead, fifths, "
+    "bass lead, new age pad, warm pad, polysynth, space choir, bowed glass, metal pad, "
+    "halo pad, sweep pad, rain, soundtrack, crystal, atmosphere, brightness, goblins, echoes, "
+    "sci-fi, sitar, banjo, shamisen, koto, kalimba, bagpipe, fiddle, shanai, tinkle bell, "
+    "agogo, steel drums, woodblock, taiko drum, melodic tom, synth drum, reverse cymbal, "
+    "guitar fret noise, breath noise, seashore, bird, telephone, helicopter, applause, gunshot"
+).split(", ")
+# Our own instruments, when a song plays on the orchestra
+_MIDI_FOR_OURS = {"square": 80, "triangle": 74, "sine": 73, "piano": 0, "bell": 9}
+_MIDI_DRUMS = {"kick": 36, "snare": 38, "hat": 42}
 
 _lock = threading.Lock()
 _now_playing = None                           # the NSSound playing right now
@@ -107,9 +138,10 @@ def _read_song(song):
     order = song.get("order", list(patterns))
     instruments = song.get("instruments", {})
     for line, instrument in instruments.items():
-        if instrument not in INSTRUMENTS:
-            raise ValueError('"%s" has instrument "%s". Try one of: %s'
-                             % (line, instrument, " ".join(INSTRUMENTS)))
+        if instrument not in INSTRUMENTS and instrument not in MIDI_INSTRUMENTS:
+            raise ValueError('"%s" has instrument "%s". Try one of: %s, or one of the '
+                             'MIDI instruments, like "trumpet" (print(music.MIDI_INSTRUMENTS) '
+                             'lists them)' % (line, instrument, " ".join(INSTRUMENTS)))
     beat_seconds = 60 / song.get("tempo", 200)
     voices, start = {}, 0
     for name in order:
@@ -213,6 +245,112 @@ def _sound_from(data):
     return _msg(_msg(_cls("NSSound"), "alloc"), "initWithData:", nsdata)
 
 
+# ------------------------------------------------------------------ the orchestra (MIDI)
+# macOS's AudioToolbox can play a "sequence" of MIDI notes with its built-in instruments.
+
+class _MIDINote(ctypes.Structure):
+    _fields_ = [("channel", ctypes.c_uint8), ("note", ctypes.c_uint8),
+                ("velocity", ctypes.c_uint8), ("release", ctypes.c_uint8),
+                ("duration", ctypes.c_float)]
+
+
+class _MIDIChannel(ctypes.Structure):
+    _fields_ = [("status", ctypes.c_uint8), ("data1", ctypes.c_uint8),
+                ("data2", ctypes.c_uint8), ("reserved", ctypes.c_uint8)]
+
+
+class _LoopInfo(ctypes.Structure):
+    _fields_ = [("duration", ctypes.c_double), ("loops", ctypes.c_int32)]
+
+
+_toolbox = None
+
+
+def _audio_toolbox():
+    global _toolbox
+    if _toolbox is None:
+        t = ctypes.CDLL("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox")
+        P, D = ctypes.c_void_p, ctypes.c_double
+        t.MusicTrackNewMIDINoteEvent.argtypes = [P, D, ctypes.POINTER(_MIDINote)]
+        t.MusicTrackNewMIDIChannelEvent.argtypes = [P, D, ctypes.POINTER(_MIDIChannel)]
+        t.MusicTrackNewExtendedTempoEvent.argtypes = [P, D, D]
+        t.MusicTrackSetProperty.argtypes = [P, ctypes.c_uint32, P, ctypes.c_uint32]
+        for name in ("MusicSequenceNewTrack", "MusicSequenceGetTempoTrack",
+                     "MusicPlayerSetSequence", "MusicPlayerGetTime", "MusicPlayerIsPlaying"):
+            getattr(t, name).argtypes = [P, P]
+        for name in ("MusicPlayerPreroll", "MusicPlayerStart", "MusicPlayerStop",
+                     "DisposeMusicPlayer", "DisposeMusicSequence"):
+            getattr(t, name).argtypes = [P]
+        _toolbox = t
+    return _toolbox
+
+
+def _check(result, what):
+    if result != 0:
+        raise RuntimeError("the Mac's music player said no (%s, error %d)" % (what, result))
+
+
+def _uses_orchestra(voices):
+    return any(instrument in MIDI_INSTRUMENTS for instrument, events in voices)
+
+
+def _make_orchestra_player(song, loop, volume):
+    """Build a MIDI sequence from the song and get a player ready. Returns (player, beats)."""
+    t = _audio_toolbox()
+    beat_seconds, beats, voices = _read_song(song)
+    sequence = ctypes.c_void_p()
+    _check(t.NewMusicSequence(ctypes.byref(sequence)), "new sequence")
+    tempo = ctypes.c_void_p()
+    _check(t.MusicSequenceGetTempoTrack(sequence, ctypes.byref(tempo)), "tempo track")
+    _check(t.MusicTrackNewExtendedTempoEvent(tempo, 0.0, 60 / beat_seconds), "tempo")
+    velocity = max(1, min(127, int(200 * volume)))
+    channels = [c for c in range(16) if c != 9]          # channel 10 (9 here) is for drums
+    for n, (instrument, events) in enumerate(voices):
+        track = ctypes.c_void_p()
+        _check(t.MusicSequenceNewTrack(sequence, ctypes.byref(track)), "new track")
+        channel = channels[n % len(channels)]
+        program = (MIDI_INSTRUMENTS.index(instrument) if instrument in MIDI_INSTRUMENTS
+                   else _MIDI_FOR_OURS[instrument])
+        t.MusicTrackNewMIDIChannelEvent(track, 0.0, ctypes.byref(
+            _MIDIChannel(0xC0 | channel, program, 0, 0)))  # "program change": pick instrument
+        for beat, length, what in events:
+            if isinstance(what, str):
+                note = _MIDINote(9, _MIDI_DRUMS[what], velocity, 0, 0.5)
+            else:
+                number = int(round(69 + 12 * math.log2(what / 440)))
+                note = _MIDINote(channel, number, velocity, 0, length * 0.95)
+            _check(t.MusicTrackNewMIDINoteEvent(track, float(beat), ctypes.byref(note)), "note")
+        if loop:
+            length_ = ctypes.c_double(beats)
+            t.MusicTrackSetProperty(track, 5, ctypes.byref(length_), 8)   # track length
+            info = _LoopInfo(beats, 0)                                     # 0: loop forever
+            t.MusicTrackSetProperty(track, 0, ctypes.byref(info), ctypes.sizeof(info))
+    player = ctypes.c_void_p()
+    _check(t.NewMusicPlayer(ctypes.byref(player)), "new player")
+    _check(t.MusicPlayerSetSequence(player, sequence), "set sequence")
+    _check(t.MusicPlayerPreroll(player), "get ready")    # the first time loads the instruments
+    return player, sequence, beats
+
+
+class _Orchestra:
+    """A playing MIDI song, with the same stop() and playing() as an NSSound."""
+    def __init__(self, player, sequence, beats, loop):
+        self.player, self.sequence, self.beats, self.loop = player, sequence, beats, loop
+
+    def stop(self):
+        t = _audio_toolbox()
+        t.MusicPlayerStop(self.player)
+        t.DisposeMusicPlayer(self.player)
+        t.DisposeMusicSequence(self.sequence)
+
+    def playing(self):
+        if self.loop:
+            return True
+        now = ctypes.c_double()
+        _audio_toolbox().MusicPlayerGetTime(self.player, ctypes.byref(now))
+        return now.value < self.beats + 1
+
+
 # ------------------------------------------------------------------ playing
 
 def play(song, loop=False, volume=0.5):
@@ -229,6 +367,16 @@ def play(song, loop=False, volume=0.5):
 
 def _start(song, key, loop, volume, ticket):
     global _now_playing
+    if _uses_orchestra(_read_song(song)[2]):
+        player, sequence, beats = _make_orchestra_player(song, loop, volume)
+        with _lock:
+            if ticket != _wanted:
+                _Orchestra(player, sequence, beats, loop).stop()
+                return
+            _stop_now()
+            _check(_audio_toolbox().MusicPlayerStart(player), "start")
+            _now_playing = _Orchestra(player, sequence, beats, loop)
+        return
     pool = _msg(_cls("NSAutoreleasePool"), "new")
     if key not in _cache:                  # making a song takes a moment; do it once
         _cache[key] = _sound_from(_render(song))
@@ -247,9 +395,11 @@ def _start(song, key, loop, volume, ticket):
 
 def _stop_now():
     global _now_playing
-    if _now_playing:
+    if isinstance(_now_playing, _Orchestra):
+        _now_playing.stop()
+    elif _now_playing:
         _msg(_now_playing, "stop", restype=c_bool, argtypes=[])
-        _now_playing = None
+    _now_playing = None
 
 
 def stop():
@@ -263,6 +413,8 @@ def stop():
 def playing():
     """True while a song is playing."""
     snd = _now_playing
+    if isinstance(snd, _Orchestra):
+        return snd.playing()
     return bool(snd) and _msg(snd, "isPlaying", restype=c_bool, argtypes=[])
 
 

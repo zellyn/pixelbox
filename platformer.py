@@ -8,7 +8,7 @@ PIP'S BIG DAY - a side-scrolling platformer made with pixelbox.
 
 Collect the coins, bounce on the beetles, and reach the flag!
 
-The pictures are all in art.py, and the level is the LEVEL map just
+The pictures are all in platformer_art.py, the music is in platformer_music.py, and the level is the LEVEL map just
 below. Both are made of letters, so you can change them with any editor.
 Try the SETTINGS first, then look at the REMIX IDEAS at the bottom.
 """
@@ -16,8 +16,9 @@ import math
 import random
 
 from pixelbox import Window
-from art import *        # all the pictures: PIP_RUN, COIN, TREE, PALETTE...
-import music             # songs written as text (see music.py)
+from platformer_art import *           # all the pictures: PIP_RUN, COIN, TREE, PALETTE...
+from platformer_music import *         # the songs: PIP_SONG and PIP_CHEER
+import music                           # plays songs written as text
 
 # ------------------------------------------------------------------ SETTINGS
 WIDTH = 320              # the screen is 320 x 192 pixels...
@@ -390,34 +391,9 @@ def draw_hud():
 
 
 # ------------------------------------------------------------------ THE GAME
-# Pip's song. Each word is one beat; "." holds a note, "-" is quiet, k s h are drums.
-SONG = {
-    "tempo": 300,
-    "instruments": {"tune": "square", "bass": "triangle"},
-    "patterns": {
-        "main": {
-            "tune":  "c5 . e5 g5 | a5 g5 e5 . | f5 . a5 f5 | e5 . c5 . | "
-                     "d5 . f5 a5 | g5 f5 e5 d5 | e5 c5 d5 b4 | c5 . . - ",
-            "bass":  "c3 g3 c3 g3 | a2 e3 a2 e3 | f2 c3 f2 c3 | c3 g3 c3 g3 | "
-                     "d3 a3 d3 a3 | g2 d3 g2 d3 | c3 . g2 . | c3 g2 c3 - ",
-            "drums": "k h s h | k h s h | k h s h | k h s h | "
-                     "k h s h | k h s h | k h s h | k h s s ",
-        },
-        "middle": {
-            "tune":  "a5 . a5 g5 | f5 . e5 . | g5 . g5 f5 | e5 . d5 . | "
-                     "f5 . f5 e5 | d5 . c5 . | d5 e5 f5 d5 | g5 . . - ",
-            "bass":  "f2 c3 f2 c3 | f2 c3 f2 c3 | c3 g3 c3 g3 | c3 g3 c3 g3 | "
-                     "d3 a3 d3 a3 | a2 e3 a2 e3 | g2 d3 g2 d3 | g2 d3 g2 b2 ",
-            "drums": "k h s h | k h s h | k h s h | k h s h | "
-                     "k h s h | k h s h | k h s h | k s k s ",
-        },
-    },
-    "order": ["main", "main", "middle", "main"],
-}
-
 w = Window(WIDTH, HEIGHT, title="Pip's Big Day", scale=SCALE, smooth=False)
 start_level()
-music.play(SONG, loop=True, volume=MUSIC_VOLUME)
+music.play(PIP_SONG, loop=True, volume=MUSIC_VOLUME)
 
 while w.frame():
     if not won:
@@ -427,7 +403,7 @@ while w.frame():
         move_beetles()
         if pip["x"] + pip["width"] > flag["x"] + 6:
             won = True
-            music.stop()                       # quiet, so we can hear the cheer
+            music.play(PIP_CHEER, volume=0.4)  # the crowd goes wild
             w.tone((523, 1046), 0.3, volume=0.2, shape="triangle")
             if pip["coins"] == 1:
                 w.say("You did it! You got 1 coin!", voice=VOICE)
@@ -435,7 +411,7 @@ while w.frame():
                 w.say("You did it! You got %d coins!" % pip["coins"], voice=VOICE)
     elif w.key_pressed("space"):
         start_level()
-        music.play(SONG, loop=True, volume=MUSIC_VOLUME)
+        music.play(PIP_SONG, loop=True, volume=MUSIC_VOLUME)
     move_sparks()
     move_camera()
 
@@ -449,7 +425,7 @@ while w.frame():
 
 
 # ------------------------------------------------------------------ REMIX IDEAS
-#  * Redraw Pip in art.py. Or change PALETTE so Pip is a blueberry.
+#  * Redraw Pip in platformer_art.py. Or change PALETTE so Pip is a blueberry.
 #  * Make the level longer, or design a whole new one. Keep the S and the F!
 #  * Change GRAVITY and JUMP_SPEED. Can you make a moon level?
 #  * Let Pip double jump: allow one more jump while in the air.
@@ -458,7 +434,7 @@ while w.frame():
 #  * Add checkpoints, so an ouch sends you back to the last one instead of the start.
 #  * Make beetles faster as you collect more coins.
 #  * Add a timer and show how fast you finished.
-#  * Write your own SONG. Try "piano" or "bell" for the tune.
+#  * Change the song in platformer_music.py. Try a "trumpet" or a "banjo".
 #  * Press M to turn the music off and on.
 #  * Have the computer say something funny when you fall in a hole.
 #  * Make a second level that starts when you reach the flag.

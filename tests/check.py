@@ -49,7 +49,7 @@ class Robot(pixelbox.Window):
 
 pixelbox.Window = Robot
 import music
-music.play = lambda song, loop=False, volume=0.5: (music._read_song(song), music._render(song))
+music.play = lambda song, loop=False, volume=0.5: music._read_song(song)
 music.playing = lambda: False
 G = {"__name__": "__main__"}
 '''
@@ -197,7 +197,7 @@ print("ok")
 EDITOR = r'''
 LIMIT = 40
 import shutil, ast
-shutil.copy("art.py", %(tmp)r)
+shutil.copy("platformer_art.py", %(tmp)r)
 steps = {5: "down", 7: "down", 14: "n", 16: "h", 18: "shift right", 20: "z", 22: "a", 30: "s"}
 def script(w):
     f = w.frame_count
@@ -213,14 +213,14 @@ sys.argv = ["spriteedit.py", %(tmp)r]
 import io, contextlib
 with contextlib.redirect_stdout(io.StringIO()):
     exec(compile(open("spriteedit.py").read(), "spriteedit.py", "exec"), G)
-before = open("art.py").read().split("\n")
+before = open("platformer_art.py").read().split("\n")
 after = open(%(tmp)r).read().split("\n")
 ns = {}
 exec(open(%(tmp)r).read(), ns)
 assert len(ns["PIP_JUMP"]) == 2 and isinstance(ns["PIP_JUMP"][0], list), "new frame"
 assert ns["PIP_JUMP"][0][0][0] == "k" or ns["PIP_JUMP"][0] != ns["PIP_JUMP"][1], "painted"
 assert len(ns["MY_STAR"]) == 16 and len(ns["MY_STAR"][0]) == 16, "new picture"
-assert ns["PIP_RUN"] == __import__("art").PIP_RUN, "other pictures untouched"
+assert ns["PIP_RUN"] == __import__("platformer_art").PIP_RUN, "other pictures untouched"
 assert after[:40] == before[:40], "comments and palette untouched"
 print("ok")
 '''
@@ -239,6 +239,17 @@ for bad in ["c q", "c55", "h#"]:
         raise AssertionError("no error for " + bad)
     except ValueError:
         pass
+assert len(m.MIDI_INSTRUMENTS) == 128 and m.MIDI_INSTRUMENTS[56] == "trumpet"
+song = {"instruments": {"a": "helicopter"}, "patterns": {"p": {"a": "c d e", "b": "k s h -"}}}
+assert m._uses_orchestra(m._read_song(song)[2])
+player, sequence, beats = m._make_orchestra_player(song, True, 0.5)   # built, never started
+assert beats == 4
+m._Orchestra(player, sequence, beats, True).stop()
+try:
+    m._read_song({"instruments": {"a": "kazooo"}, "patterns": {"p": {"a": "c"}}})
+    raise AssertionError("no error for a made-up instrument")
+except ValueError:
+    pass
 data = m._render({"tempo": 120, "patterns": {"p": {"a": "c d", "b": "k s h -"}}})
 assert abs((len(data) - 44) / 2 / m.RATE - 2.0) < 0.01, len(data)
 print("ok")
@@ -282,17 +293,16 @@ def quick():
             print("FAIL  %s: %s (line %s)" % (name, e.msg, e.lineno))
             good = False
     sys.path.insert(0, ROOT)
-    import music, palettes, art
+    import music, palettes, platformer_art as art, platformer_music
     for name, value in vars(art).items():
         if name.isupper() and isinstance(value, list):
             frames = value if isinstance(value[0], list) else [value]
             for f in frames:
                 if len(set(len(row) for row in f)) != 1 or len(f[0]) != len(frames[0][0]):
-                    print("FAIL  art.py: %s has rows of different lengths" % name)
+                    print("FAIL  platformer_art.py: %s has rows of different lengths" % name)
                     good = False
-    song = ast.literal_eval(re.search(r"^SONG = (\{.*?^\})", open(os.path.join(ROOT, "platformer.py")).read(),
-                                      re.S | re.M).group(1))
-    music._render(song)
+    music._render(platformer_music.PIP_SONG)
+    music._read_song(platformer_music.PIP_CHEER)
     print("ok    quick check: %d files and examples compile, art, music and palettes work"
           % len(sources) if good else "\nSOMETHING FAILED")
     sys.exit(0 if good else 1)

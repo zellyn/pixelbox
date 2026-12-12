@@ -1,5 +1,5 @@
 """
-art.py - every picture in platformer.py.
+platformer_art.py - every picture in platformer.py.
 
 Each picture is a list of strings: one letter for each pixel.
 "." means see-through. The letters are colors, listed in PALETTE.

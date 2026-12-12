@@ -51,7 +51,7 @@ blocked (it can be emailed). **Rebuild it whenever any file in it changes**, in 
 commit:
 
 ```
-rm -f pixelbox.zip && zip -X -q pixelbox.zip pixelbox.py pixelbox-manual.html music.py palettes.py dogfight.py platformer.py art.py spriteedit.py README.md
+rm -f pixelbox.zip && zip -X -q pixelbox.zip pixelbox.py pixelbox-manual.html music.py palettes.py dogfight.py platformer.py platformer_art.py platformer_music.py spriteedit.py README.md
 ```
 
 Keep it to the files a kid needs. No tests, no AGENTS.md.

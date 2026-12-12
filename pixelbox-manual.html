@@ -83,6 +83,9 @@
     nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
     main { padding: 28px 20px 80px; }
   }
+  .instruments { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .instruments code { padding: 2px 7px; border-radius: 6px; }
+  .instruments code.silly { background: #ffd84a; color: #3a2a00; }
 </style>
 </head>
 <body>
@@ -104,8 +107,8 @@
   <div class="group">Noise</div>
   <a href="#sounds">Sounds &amp; beeps</a>
   <a href="#talking">Talking</a>
-  <a href="#music">Music</a>
   <a href="#voice-explorer">Voice explorer</a>
+  <a href="#music">Music</a>
   <div class="group">Projects</div>
   <a href="#bounce">Bouncing ball</a>
   <a href="#paint">Paint program</a>
@@ -717,11 +720,47 @@ while w.frame():
         else:
             music.play(SONG, loop=True)
 </pre></div>
+<h3>The orchestra: 128 instruments</h3>
+<p>Your Mac also has a built-in orchestra (called <i>General MIDI</i>) with 128 instruments.
+Use their names just like <code>"square"</code> or <code>"piano"</code>. If any line in a song uses
+one, the whole song plays on the orchestra, and <code>k s h</code> become real drums.</p>
+<div class="example"><div class="bar"><span class="name">orchestra.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+import music
+
+SONG = {
+    "tempo": 200,
+    "instruments": {"tune": "trumpet", "bass": "tuba", "silly": "helicopter"},
+    "patterns": {
+        "fanfare": {
+            "tune":  "c5 . e5 g5 | a5 g5 e5 . | f5 . a5 f5 | e5 . c5 . ",
+            "bass":  "c3 . g2 . | a2 . e2 . | f2 . c3 . | c3 . g2 . ",
+            "drums": "k h s h | k h s h | k h s h | k h s s ",
+            "silly": "- - - - | - - - - | - - - - | c3 . . . ",
+        },
+    },
+}
+
+w = Window(240, 80, title="Orchestra")
+music.play(SONG, loop=True)
+
+while w.frame():
+    w.clear("darkred")
+    w.text(10, 30, "Ladies and gentlemen... the helicopter!", size=7)
+</pre></div>
+<p>Here are all 128. The highlighted ones are sound effects, not really instruments, which is
+exactly why they're fun. A <code>"bird"</code> that plays a tune! A <code>"gunshot"</code> drum
+line! An <code>"applause"</code> that cheers in different notes!</p>
+<div class="instruments"><code>grand piano</code> <code>bright piano</code> <code>electric grand</code> <code>honky tonk</code> <code>electric piano</code> <code>electric piano 2</code> <code>harpsichord</code> <code>clavinet</code> <code>celesta</code> <code>glockenspiel</code> <code>music box</code> <code>vibraphone</code> <code>marimba</code> <code>xylophone</code> <code>tubular bells</code> <code>dulcimer</code> <code>organ</code> <code>percussive organ</code> <code>rock organ</code> <code>church organ</code> <code>reed organ</code> <code>accordion</code> <code>harmonica</code> <code>tango accordion</code> <code>nylon guitar</code> <code>steel guitar</code> <code>jazz guitar</code> <code>clean guitar</code> <code>muted guitar</code> <code>overdrive guitar</code> <code>distortion guitar</code> <code>guitar harmonics</code> <code>acoustic bass</code> <code>fingered bass</code> <code>picked bass</code> <code>fretless bass</code> <code>slap bass</code> <code>slap bass 2</code> <code>synth bass</code> <code>synth bass 2</code> <code>violin</code> <code>viola</code> <code>cello</code> <code>contrabass</code> <code>tremolo strings</code> <code>pizzicato</code> <code>harp</code> <code>timpani</code> <code>strings</code> <code>slow strings</code> <code>synth strings</code> <code>synth strings 2</code> <code>choir</code> <code>voice oohs</code> <code>synth voice</code> <code class="silly">orchestra hit</code> <code>trumpet</code> <code>trombone</code> <code>tuba</code> <code>muted trumpet</code> <code>french horn</code> <code>brass</code> <code>synth brass</code> <code>synth brass 2</code> <code>soprano sax</code> <code>alto sax</code> <code>tenor sax</code> <code>baritone sax</code> <code>oboe</code> <code>english horn</code> <code>bassoon</code> <code>clarinet</code> <code>piccolo</code> <code>flute</code> <code>recorder</code> <code>pan flute</code> <code class="silly">bottle</code> <code>shakuhachi</code> <code>whistle</code> <code>ocarina</code> <code>square lead</code> <code>saw lead</code> <code>calliope</code> <code>chiff</code> <code>charang</code> <code>voice lead</code> <code>fifths</code> <code>bass lead</code> <code>new age pad</code> <code>warm pad</code> <code>polysynth</code> <code>space choir</code> <code>bowed glass</code> <code>metal pad</code> <code>halo pad</code> <code>sweep pad</code> <code class="silly">rain</code> <code>soundtrack</code> <code>crystal</code> <code>atmosphere</code> <code>brightness</code> <code class="silly">goblins</code> <code>echoes</code> <code class="silly">sci-fi</code> <code>sitar</code> <code>banjo</code> <code>shamisen</code> <code>koto</code> <code>kalimba</code> <code>bagpipe</code> <code>fiddle</code> <code>shanai</code> <code>tinkle bell</code> <code>agogo</code> <code>steel drums</code> <code>woodblock</code> <code>taiko drum</code> <code>melodic tom</code> <code>synth drum</code> <code class="silly">reverse cymbal</code> <code class="silly">guitar fret noise</code> <code class="silly">breath noise</code> <code class="silly">seashore</code> <code class="silly">bird</code> <code class="silly">telephone</code> <code class="silly">helicopter</code> <code class="silly">applause</code> <code class="silly">gunshot</code></div>
+<div class="note">The orchestra and the five simple instruments can't play in the same song.
+The first time after the Mac starts up, the orchestra takes a few seconds to get ready, and
+after that it starts right away.</div>
+
 <div class="note"><b>Making up tunes:</b> start with notes from just <code>c d e g a</code> (no f or b).
 Almost anything you write with those five sounds nice. Ending on <code>c</code> sounds finished;
 ending on anything else sounds like the song wants to keep going. For background music in a game,
 use <code>music.play(SONG, loop=True, volume=0.3)</code> so sound effects can still be heard.
-<code>python3 music.py</code> plays a demo, and <code>platformer.py</code> has a full song to look at.</div>
+<code>python3 music.py</code> plays a demo, and <code>platformer_music.py</code> has a full song to look at.</div>
 
 <!-- ============================================================ -->
 <h2 id="bounce">Project: bouncing ball</h2>
@@ -957,7 +996,7 @@ Run left and right, jump with <span class="keys">space</span> (hold it to jump h
 collect coins, bounce on beetles, and reach the flag.</p>
 <p>It's made of three parts, and they're all meant to be changed:</p>
 <ul>
-  <li><b>The pictures</b> are in <code>art.py</code>: Pip, the beetles, coins, grass, trees,
+  <li><b>The pictures</b> are in <code>platformer_art.py</code>: Pip, the beetles, coins, grass, trees,
     clouds and water, all made of letters, with their colors in <code>PALETTE</code>.</li>
   <li><b>The level</b> is the <code>LEVEL</code> map near the top of <code>platformer.py</code>,
     also made of letters: <code>#</code> is ground, <code>=</code> is a floating platform,
@@ -976,8 +1015,8 @@ and when you save, it writes them back in the same letter format, so your game c
 straight away. Comments and code in the file stay as they were; only the pictures you changed
 get rewritten.</p>
 <div class="example"><div class="bar"><span class="name">Terminal</span><button>Copy</button></div>
-<pre>python3 spriteedit.py art.py</pre></div>
-<p>Open <code>art.py</code> to see how Pip's run cycle works frame by frame, or give a new name
+<pre>python3 spriteedit.py platformer_art.py</pre></div>
+<p>Open <code>platformer_art.py</code> to see how Pip's run cycle works frame by frame, or give a new name
 like <code>my_art.py</code> to start a fresh file with one blank sprite.</p>
 <table>
   <tr><th>do this</th><th>to…</th></tr>

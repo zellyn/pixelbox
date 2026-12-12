@@ -1,8 +1,9 @@
 """
 spriteedit.py - a flipbook editor for letter sprites, made with pixelbox.
 
-    python3 spriteedit.py art.py        edit the pictures in art.py
+    python3 spriteedit.py platformer_art.py     edit the pictures in Pip's Big Day
     python3 spriteedit.py my_art.py     a new file is made if it doesn't exist
+    python3 spriteedit.py               the same as my_art.py
     python3 spriteedit.py my_art.py PICO8   ...using colors from palettes.py
 
 It finds every picture in the file: a list of strings like
@@ -29,7 +30,7 @@ import tokenize
 
 from pixelbox import Window, COLORS, SPRITE_COLORS
 
-PATH = sys.argv[1] if len(sys.argv) > 1 else "art.py"
+PATH = sys.argv[1] if len(sys.argv) > 1 else "my_art.py"
 START_PALETTE = sys.argv[2].upper() if len(sys.argv) > 2 else None   # for a new file
 
 NEW_FILE = '''"""
