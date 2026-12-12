@@ -81,6 +81,7 @@ How it works: Python's built-in ctypes module calls macOS's own graphics code
 """
 import io
 import math
+import os
 import queue
 import random
 import threading
@@ -290,10 +291,14 @@ class Window:
         self._mouse_held, self._mouse_clicked = set(), set()
         self._fonts, self._sounds, self._tones = {}, {}, {}
         self._speaker = None
+        self._missing_voices = set()
         self._open = True
 
         self._app = _msg(_cls("NSApplication"), "sharedApplication")
-        _msg(self._app, "setActivationPolicy:", 0, restype=c_bool, argtypes=[c_long])
+        # PIXELBOX_HIDDEN=1 (used by the tests) runs with no window on screen and no focus
+        self._hidden = bool(os.environ.get("PIXELBOX_HIDDEN"))
+        _msg(self._app, "setActivationPolicy:", 2 if self._hidden else 0,
+             restype=c_bool, argtypes=[c_long])
         _msg(self._app, "finishLaunching", restype=None)
 
         pw, ph = width * scale, height * scale
@@ -328,8 +333,10 @@ class Window:
         self.clear("black")
 
         _msg(self._window, "center", restype=None)
-        _msg(self._window, "makeKeyAndOrderFront:", None, restype=None)
-        _msg(self._app, "activateIgnoringOtherApps:", True, restype=None, argtypes=[c_bool])
+        if not self._hidden:
+            _msg(self._window, "makeKeyAndOrderFront:", None, restype=None)
+            _msg(self._app, "activateIgnoringOtherApps:", True, restype=None,
+                 argtypes=[c_bool])
 
         self._run_mode = c_void_p.in_dll(_foundation, "NSDefaultRunLoopMode").value
         self._distant_past = _msg(_cls("NSDate"), "distantPast")
@@ -366,7 +373,7 @@ class Window:
         self.typed = ""
         self._read_events()
 
-        if not _msg(self._window, "isVisible", restype=c_bool, argtypes=[]):
+        if not self._hidden and not _msg(self._window, "isVisible", restype=c_bool, argtypes=[]):
             self._open = False
         if not _msg(self._window, "isKeyWindow", restype=c_bool, argtypes=[]):
             self._down.clear()          # we can't see keys being let go of any more
@@ -653,29 +660,35 @@ class Window:
         if self._speaker is None:
             self._speaker = _msg(_msg(_cls("NSSpeechSynthesizer"), "alloc"), "initWithVoice:", None)
         _msg(self._speaker, "stopSpeaking", restype=None)
-        voice_id = None
-        if voice:
-            # "Eddy" also finds "Eddy (English (US))"; US English wins if there are several
-            for full_id, name in self._voice_ids():
-                if name.lower() == voice.lower():
-                    voice_id = full_id
-                    break
-                if name.lower().startswith(voice.lower() + " (") and (
-                        voice_id is None or "English (US)" in name):
-                    voice_id = full_id
-            if voice_id is None:
-                raise ValueError("no voice called %r. w.voices() lists them." % voice)
+        voice_id = self._find_voice(voice) if voice else None
+        if voice and voice_id is None and voice not in self._missing_voices:
+            # Not every Mac has every voice, so use the normal one instead of crashing
+            self._missing_voices.add(voice)
+            print("pixelbox: this Mac has no voice called %r, so using the normal voice. "
+                  "w.voices() lists the ones it has." % voice)
         _msg(self._speaker, "setVoice:", _nsstring(voice_id) if voice_id else None,
              restype=c_bool)
         _msg(self._speaker, "setRate:", float(speed or 180), restype=None, argtypes=[c_float])
         _msg(self._speaker, "startSpeakingString:", _nsstring(str(words)), restype=c_bool)
+
+    def _find_voice(self, voice):
+        """"Eddy" also finds "Eddy (English (US))"; US English wins if there are several."""
+        found = None
+        for full_id, name in self._voice_ids():
+            if name.lower() == voice.lower():
+                return full_id
+            if name.lower().startswith(voice.lower() + " (") and (
+                    found is None or "English (US)" in name):
+                found = full_id
+        return found
 
     def talking(self):
         return bool(self._speaker) and _msg(self._speaker, "isSpeaking", restype=c_bool,
                                             argtypes=[])
 
     def voices(self):
-        return sorted(name for full_id, name in self._voice_ids())
+        """The short names of the voices on this Mac, like "Samantha" or "Zarvox"."""
+        return sorted(set(name.split(" (")[0] for full_id, name in self._voice_ids()))
 
     def _voice_ids(self):
         synth = _cls("NSSpeechSynthesizer")

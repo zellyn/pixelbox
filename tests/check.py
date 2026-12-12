@@ -1,9 +1,10 @@
 """
 Checks that everything still works. Run from the repository folder:
 
-    /usr/bin/python3 tests/check.py
+    /usr/bin/python3 tests/check.py --quick     a second or two, no windows: after each change
+    /usr/bin/python3 tests/check.py             everything (a few minutes): before pushing
 
-Each check runs a real program in a real (briefly visible) window, but with a
+Each check runs a real program in a real (hidden) window, but with a
 "robot" Window that presses keys from a script, runs as fast as it can, and
 stays quiet (no beeps or speech). Each check runs in its own Python process,
 because pixelbox allows one window per program.
@@ -35,7 +36,7 @@ class Robot(pixelbox.Window):
     def tone(self, *a, **k): pass
     def sound(self, name): assert name in pixelbox.SOUNDS, name
     def say(self, words, voice=None, speed=None):
-        assert voice is None or voice in self.voices(), voice
+        assert voice is None or self._find_voice(voice), voice
         G["said"] = words
     def frame(self):
         if self.frame_count >= LIMIT:
@@ -57,8 +58,9 @@ G = {"__name__": "__main__"}
 def run(name, body, timeout=120):
     """Run one check in a fresh Python. It should print a line starting with ok."""
     code = ROBOT % {"root": ROOT} + body
+    env = dict(os.environ, PIXELBOX_HIDDEN="1")      # no windows popping up, no focus stealing
     result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True,
-                            text=True, timeout=timeout)
+                            text=True, timeout=timeout, env=env)
     out = (result.stdout + result.stderr).strip()
     good = result.returncode == 0 and out.startswith("ok")
     print(("ok    " if good else "FAIL  ") + name + ("" if good else "\n" + out[-1500:]))
@@ -262,7 +264,43 @@ print("ok")
 '''
 
 
+def quick():
+    """No windows at all: every file and manual example compiles as Python 3.9,
+    and the parts that don't need a window (music, palettes, art) work."""
+    import ast
+    good = True
+    files = sorted(f for f in os.listdir(ROOT) if f.endswith(".py")) + ["tests/check.py"]
+    manual = open(os.path.join(ROOT, "pixelbox-manual.html")).read()
+    examples = re.findall(r'<span class="name">([^<]+\.py)</span>.*?<pre>(.*?)</pre>', manual, re.S)
+    sources = [(f, open(os.path.join(ROOT, f)).read()) for f in files]
+    sources += [("manual: " + n, html.unescape(c)) for n, c in examples]
+    for name, source in sources:
+        try:
+            ast.parse(source, name, feature_version=(3, 9))
+            compile(source, name, "exec")
+        except SyntaxError as e:
+            print("FAIL  %s: %s (line %s)" % (name, e.msg, e.lineno))
+            good = False
+    sys.path.insert(0, ROOT)
+    import music, palettes, art
+    for name, value in vars(art).items():
+        if name.isupper() and isinstance(value, list):
+            frames = value if isinstance(value[0], list) else [value]
+            for f in frames:
+                if len(set(len(row) for row in f)) != 1 or len(f[0]) != len(frames[0][0]):
+                    print("FAIL  art.py: %s has rows of different lengths" % name)
+                    good = False
+    song = ast.literal_eval(re.search(r"^SONG = (\{.*?^\})", open(os.path.join(ROOT, "platformer.py")).read(),
+                                      re.S | re.M).group(1))
+    music._render(song)
+    print("ok    quick check: %d files and examples compile, art, music and palettes work"
+          % len(sources) if good else "\nSOMETHING FAILED")
+    sys.exit(0 if good else 1)
+
+
 def main():
+    if "--quick" in sys.argv:
+        quick()
     good = True
     manual = open(os.path.join(ROOT, "pixelbox-manual.html")).read()
     examples = re.findall(r'<span class="name">([^<]+\.py)</span>.*?<pre>(.*?)</pre>', manual, re.S)

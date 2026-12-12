@@ -26,12 +26,17 @@ no third-party packages.
 ## Testing
 
 ```
-/usr/bin/python3 tests/check.py
+/usr/bin/python3 tests/check.py --quick     # after each change: a second, no windows
+/usr/bin/python3 tests/check.py             # the full run: once, before committing
 ```
+
+The person whose Mac this is may be using it, so run the full check once before a
+commit, not after every edit, and never several times in a row.
 
 This runs every example program in `pixelbox-manual.html`, both games and the sprite
 editor, using a robot `Window` subclass that presses keys from a script, runs as fast as
-it can and stays silent. Windows flash on screen briefly while it runs. Add a check when
+it can and stays silent. It sets PIXELBOX_HIDDEN=1, so windows stay off screen and
+never take focus: you can keep using the computer while it runs. Add a check when
 you add a feature or an example. Each manual example must be a complete program that
 runs as-is.
 
