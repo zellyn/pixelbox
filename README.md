@@ -1,6 +1,6 @@
 # pixelbox
 
-**Version 1.9**: download `pixelbox_1.9.zip` (above, in the file list), unzip it, and you're ready.
+**Version 1.10**: download `pixelbox_1.10.zip` (above, in the file list), unzip it, and you're ready.
 
 Simple, self-contained Python graphics for kids, on macOS. It works with the `python3`
 that comes with the Mac: nothing to install, no `pip`, no Tk.

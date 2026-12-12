@@ -21,6 +21,7 @@ comments and all, stays just how it was.
     P  try the palettes from palettes.py: return keeps one, escape goes back
     shift + arrows   make the picture wider, narrower, taller, shorter
     S  save              (closing the window saves too)
+    ?  show all of this in the editor
 """
 import ast
 import io
@@ -354,6 +355,52 @@ def layout():
     return width, height, cell, gx, gy
 
 
+HELP = [
+    ("PAINTING", [
+        ("left mouse", "paint"),
+        ("right mouse", "erase"),
+        ("click a color", "choose it"),
+        ("F", "fill tool on / off"),
+        ("I", "pick a color from the picture"),
+        ("H", "flip this frame left-right"),
+        ("C", "clear this frame"),
+        ("Z", "undo"),
+    ]),
+    ("PICTURES", [
+        ("up / down", "choose a picture"),
+        ("A", "add a new picture"),
+        ("shift + arrows", "wider, narrower, taller, shorter"),
+        ("P", "try other palettes"),
+        ("S", "save (closing saves too)"),
+    ]),
+    ("ANIMATION", [
+        ("left / right", "choose a frame"),
+        ("N", "new frame (a copy of this one)"),
+        ("backspace", "delete this frame"),
+        ("O", "onion skin: see the frame before"),
+        (", and .", "slower / faster preview"),
+    ]),
+]
+
+
+def draw_help():
+    w.clear("#2a2840")
+    w.text(16, 10, "How to use the sprite editor", "yellow", 10)
+    x, y = 16, 32
+    for title, keys in HELP:
+        if y + 14 + len(keys) * 11 > 270:          # no room: start the next column
+            x, y = 250, 32
+        w.text(x, y, title, "#a7a5bd", 7)
+        y += 12
+        for key, what in keys:
+            w.text(x, y, key, "white", 7)
+            w.text(x + 80, y, what, "#d8d6ea", 7)
+            y += 11
+        y += 8
+    w.text(16, 280, "Pictures are saved as letters in %s. Press any key to go back." % PATH,
+           "#a7a5bd", 7)
+
+
 def say(words):
     global message, message_time
     message, message_time = words, w.time
@@ -381,12 +428,23 @@ fill_tool = False
 picking = False
 preview_speed = 6                 # frames per second for the flipbook preview
 naming = None                     # the name being typed for a new picture
+helping = False                   # showing the help screen (press ?)
 backed_up = False
 GRID_X, GRID_Y, GRID_W, GRID_H = 108, 16, 232, 224
 list_top = 0                      # first name shown in the picture list
 
 while w.frame():
     width, height, cell, gx, gy = layout()
+
+    # ---------------------------------------------------------- the help screen
+    if helping or (naming is None and "?" in w.typed):
+        closing = helping and (w.typed or w.mouse_pressed() or w.key_pressed("escape")
+                               or any(w.key_pressed(k) for k in
+                                      ("return", "space", "left", "right", "up", "down")))
+        helping = not closing
+        if helping:
+            draw_help()
+        continue                  # the key that closes help doesn't also do something
 
     # ---------------------------------------------------------- typing a new name
     if naming is not None:
@@ -598,7 +656,7 @@ while w.frame():
         w.text(4, 288, message, "yellow", 7)
     else:
         w.text(4, 288, "arrows: picture/frame   N new frame   O onion   F fill   I pick   "
-                       "P palettes   Z undo   S save", "#a7a5bd", 6)
+                       "P palettes   Z undo   S save   ? help", "#a7a5bd", 6)
 
 if any(s["changed"] for s in sprites) or palette_changed:
     save()
