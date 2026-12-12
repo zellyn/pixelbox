@@ -111,7 +111,7 @@ SPRITE_COLORS = {
     "u": "purple", "n": "brown",
 }
 
-VERSION = "1.11"           # which pixelbox this is (python3 pixelbox.py shows it)
+VERSION = "1.12"           # which pixelbox this is (python3 pixelbox.py shows it)
 
 SOUNDS = ("Basso Blow Bottle Frog Funk Glass Hero Morse Ping Pop "
           "Purr Sosumi Submarine Tink").split()

@@ -63,6 +63,13 @@ deletes the old zip and builds the new one. Then commit everything, the zip incl
 in that one commit. The list of files in the zip is `FILES` in `tools/release.py`: only
 what a kid needs. No tests, no AGENTS.md. Add new kid-facing files to it.
 
+## Screenshots
+
+`img/` holds the README's screenshots (not part of the zip). If something looks different,
+retake them: run the program with `PIXELBOX_HIDDEN=1` and a robot `Window` subclass, save the
+canvas as a PNG (see "Testing" above), and shrink it to 960 pixels wide with
+`sips -Z 960 shot.png --out img/name.png`.
+
 ## How pixelbox works (for changing it)
 
 - `ctypes` calls into `libobjc` (`objc_msgSend` cast to an exact prototype for each
