@@ -20,7 +20,8 @@ no third-party packages.
 - **Art files are plain Python values.** Sprites are lists of equal-length strings, and
   animations are lists of those. Colors live in a `PALETTE` dict. `spriteedit.py` reads
   them with `ast` (it never runs the file) and rewrites only the assignments it changed,
-  so don't put sprites in a form it can't parse (like function calls).
+  so don't put sprites in a form it can't parse (like function calls). Songs work the
+  same way with `musicedit.py`: plain dicts with "patterns", rewritten one song at a time.
 - Original characters and games only: no recreations of existing commercial games or characters.
 
 ## Testing

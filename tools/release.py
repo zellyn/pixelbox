@@ -21,6 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # What goes in the zip: what a kid needs, nothing else.
 FILES = ["pixelbox.py", "pixelbox-manual.html", "music.py", "palettes.py", "dogfight.py",
          "platformer.py", "platformer_art.py", "platformer_music.py", "spriteedit.py",
+         "musicedit.py",
          "README.md"]
 
 

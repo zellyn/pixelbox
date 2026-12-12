@@ -119,13 +119,14 @@
   <a href="#dogfight">Dogfight</a>
   <a href="#pip">Pip's Big Day</a>
   <a href="#spriteedit">Sprite editor</a>
+  <a href="#musicedit">Music editor</a>
   <div class="group">Look things up</div>
   <a href="#reference">Everything in one table</a>
   <a href="#help">When things go wrong</a>
 </nav>
 
 <main>
-<h1><code>pixelbox</code> <span id="version">version 1.10</span></h1>
+<h1><code>pixelbox</code> <span id="version">version 1.11</span></h1>
 <p class="tagline">Make games and drawings in Python on a Mac. No installing, nothing to set up.</p>
 <p style="font-size: 0.9em; opacity: 0.75">Which version do you have? Run <code>python3 pixelbox.py</code>: the demo shows it.
 If a friend's number is bigger, theirs is newer.</p>
@@ -764,7 +765,8 @@ after that it starts right away.</div>
 Almost anything you write with those five sounds nice. Ending on <code>c</code> sounds finished;
 ending on anything else sounds like the song wants to keep going. For background music in a game,
 use <code>music.play(SONG, loop=True, volume=0.3)</code> so sound effects can still be heard.
-<code>python3 music.py</code> plays a demo, and <code>platformer_music.py</code> has a full song to look at.</div>
+<code>python3 music.py</code> plays a demo, and <code>platformer_music.py</code> has a full song to look at.
+Or write songs with the <a href="#musicedit">music editor</a>.</div>
 
 <!-- ============================================================ -->
 <h2 id="bounce">Project: bouncing ball</h2>
@@ -1049,6 +1051,38 @@ like <code>my_art.py</code> to start a fresh file with one blank sprite.</p>
 If your game draws it with <code>w.sprite(x, y, TREE)</code>, change that to
 <code>w.sprite(x, y, TREE[frame])</code>. To change colors or add new ones, edit the
 <code>PALETTE</code> at the top of the art file in any text editor.</div>
+
+<!-- ============================================================ -->
+<h2 id="musicedit">The music editor</h2>
+<p><code>musicedit.py</code> is a <i>tracker</i>, the kind of music program people used to make game
+music in the 1990s. It opens any file of <a href="#music">songs</a>, shows one pattern at a time with
+each line as a column and each beat as a row, and plays it while you work. Saving writes the songs
+back as text, so your game can <code>import</code> them.</p>
+<div class="example"><div class="bar"><span class="name">Terminal</span><button>Copy</button></div>
+<pre>python3 musicedit.py platformer_music.py</pre></div>
+<p>Open <code>platformer_music.py</code> to change Pip's song, or give a new name like
+<code>my_music.py</code> to start your own. The bottom row of letters on the keyboard is a piano:</p>
+<table style="width:auto">
+  <tr><th>key</th><td><span class="keys">z</span></td><td><span class="keys">s</span></td><td><span class="keys">x</span></td><td><span class="keys">d</span></td><td><span class="keys">c</span></td><td><span class="keys">v</span></td><td><span class="keys">g</span></td><td><span class="keys">b</span></td><td><span class="keys">h</span></td><td><span class="keys">n</span></td><td><span class="keys">j</span></td><td><span class="keys">m</span></td><td><span class="keys">,</span></td></tr>
+  <tr><th>note</th><td>c</td><td>c#</td><td>d</td><td>d#</td><td>e</td><td>f</td><td>f#</td><td>g</td><td>g#</td><td>a</td><td>a#</td><td>b</td><td>c</td></tr>
+</table>
+<p>The letters on the second row (s d g h j) are the black keys, just like on a real piano.</p>
+<table>
+  <tr><th>do this</th><th>to…</th></tr>
+  <tr><td><span class="keys">shift</span> + <span class="keys">↑</span> <span class="keys">↓</span></td><td>make the piano play higher or lower</td></tr>
+  <tr><td><span class="keys">.</span> &nbsp; <span class="keys">-</span> &nbsp; <span class="keys">backspace</span></td><td>keep the note going / quiet / erase</td></tr>
+  <tr><td><span class="keys">k</span> <span class="keys">s</span> <span class="keys">h</span></td><td>kick, snare, hi-hat, in a column called drums</td></tr>
+  <tr><td><span class="keys">space</span></td><td>play the whole song (press again to stop)</td></tr>
+  <tr><td><span class="keys">return</span></td><td>play this pattern over and over</td></tr>
+  <tr><td><span class="keys">I</span></td><td>choose the instrument for this column, from all 133. You hear each one as you move to it</td></tr>
+  <tr><td><span class="keys">[</span> <span class="keys">]</span></td><td>the pattern before / after (or click its name)</td></tr>
+  <tr><td><span class="keys">L</span> / <span class="keys">shift</span>+<span class="keys">L</span></td><td>make the pattern a bar longer / shorter</td></tr>
+  <tr><td><span class="keys">O</span> / <span class="keys">shift</span>+<span class="keys">O</span></td><td>add this pattern to the order / take the last one off</td></tr>
+  <tr><td><span class="keys">P</span> &nbsp; <span class="keys">A</span> &nbsp; <span class="keys">W</span></td><td>new pattern (a copy of this one) / new column / new song</td></tr>
+  <tr><td><span class="keys">&lt;</span> <span class="keys">&gt;</span></td><td>slower / faster</td></tr>
+  <tr><td><span class="keys">shift</span>+<span class="keys">Z</span> &nbsp; <span class="keys">shift</span>+<span class="keys">S</span></td><td>undo / save (closing the window saves too). Shift, because the plain letters are piano keys!</td></tr>
+  <tr><td><span class="keys">?</span></td><td>show all of these keys in the editor</td></tr>
+</table>
 
 <!-- ============================================================ -->
 <h2 id="reference">Everything in one table</h2>

@@ -333,6 +333,38 @@ assert "# black" in open(%(tmp)r).read(), "color names came along"
 print("ok")
 '''
 
+MUSICEDIT = r'''
+LIMIT = 45
+import shutil
+shutil.copy("platformer_music.py", %(tmp)r)
+steps = {3: "z", 4: "x", 5: "c", 6: ".", 7: "-", 9: "right", 10: "right", 11: "k", 12: "s",
+         14: "shift up", 15: "left", 16: "left", 17: "z", 19: "l", 21: "o", 23: "i", 24: "down",
+         25: "return", 28: "p", 30: "return", 32: "a", 34: "return", 37: "shift z", 39: "shift s"}
+typed = {29: "chorus", 33: "lead"}
+def script(w):
+    w.keys_pressed = set(steps.get(w.frame_count, "").split())
+    w.keys_down = w.keys_pressed
+    w.typed = typed.get(w.frame_count, "")
+sys.argv = ["musicedit.py", %(tmp)r]
+import io, contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    exec(compile(open("musicedit.py").read(), "musicedit.py", "exec"), dict(G))
+ns = {}
+exec(open(%(tmp)r).read(), ns)
+import platformer_music as pm
+s = ns["PIP_SONG"]
+main = s["patterns"]["main"]
+assert main["tune"].startswith("c d e . | - g5 e5 c5 |"), main["tune"][:30]
+assert main["drums"].startswith("k h s h | k k s h"), main["drums"][:20]
+assert len(music._read_line(main["bass"], "")[0]) > 0 and music._read_line(main["tune"], "")[1] == 36
+assert s["order"] == pm.PIP_SONG["order"] + ["main"]
+assert s["instruments"]["tune"] == "triangle"
+assert list(s["patterns"]) == ["main", "middle", "chorus"] and "lead" not in s["patterns"]["chorus"]
+assert ns["PIP_CHEER"] == pm.PIP_CHEER, "other songs untouched"
+assert open(%(tmp)r).read().startswith(open("platformer_music.py").read()[:200]), "docstring kept"
+print("ok")
+'''
+
 
 def main():
     if "--quick" in sys.argv:
@@ -350,6 +382,9 @@ def main():
     good &= run("music: notes, errors, rendering", MUSIC)
     tmp2 = os.path.join(tempfile.mkdtemp(), "art_copy.py")
     good &= run("spriteedit: try palettes, keep DB16, save", PALETTE_SWITCH % {"tmp": tmp2})
+    tmp3 = os.path.join(tempfile.mkdtemp(), "music_copy.py")
+    good &= run("musicedit: notes, drums, bars, order, instrument, pattern, undo, save",
+                MUSICEDIT % {"tmp": tmp3})
     good &= run("palettes: shared letters, new editor file with a palette", PALETTES)
     good &= run("spriteedit: paint, frames, undo, new picture, save", EDITOR % {"tmp": tmp})
     print("\nall good" if good else "\nSOMETHING FAILED")
