@@ -1,0 +1,240 @@
+"""
+Checks that everything still works. Run from the repository folder:
+
+    /usr/bin/python3 tests/check.py
+
+Each check runs a real program in a real (briefly visible) window, but with a
+"robot" Window that presses keys from a script, runs as fast as it can, and
+stays quiet (no beeps or speech). Each check runs in its own Python process,
+because pixelbox allows one window per program.
+"""
+import html
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+ROBOT = r'''
+import sys, os
+sys.path.insert(0, %(root)r)
+import pixelbox
+
+class Robot(pixelbox.Window):
+    """A Window that plays by itself: fast, silent, and stops after a while."""
+    keys_down = set()
+    keys_pressed = set()
+    def __init__(self, *a, **k):
+        k["fps"] = 5000
+        super().__init__(*a, **k)
+    def key_down(self, name): return name in self.keys_down
+    def key_pressed(self, name): return name in self.keys_pressed
+    def tone(self, *a, **k): pass
+    def sound(self, name): assert name in pixelbox.SOUNDS, name
+    def say(self, words, voice=None, speed=None):
+        assert voice is None or voice in self.voices(), voice
+        G["said"] = words
+    def frame(self):
+        if self.frame_count >= LIMIT:
+            self.close()
+            return False
+        still_open = super().frame()       # reads the (real) keyboard, then...
+        self.keys_pressed = set()
+        script(self)                       # ...the robot decides what's pressed
+        return still_open
+
+pixelbox.Window = Robot
+G = {"__name__": "__main__"}
+'''
+
+
+def run(name, body, timeout=120):
+    """Run one check in a fresh Python. It should print a line starting with ok."""
+    code = ROBOT % {"root": ROOT} + body
+    result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True,
+                            text=True, timeout=timeout)
+    out = (result.stdout + result.stderr).strip()
+    good = result.returncode == 0 and out.startswith("ok")
+    print(("ok    " if good else "FAIL  ") + name + ("" if good else "\n" + out[-1500:]))
+    return good
+
+
+EXAMPLE = r'''
+LIMIT = 90
+def script(w):
+    f = w.frame_count
+    if f %% 7 == 3 and f < 60:            # press every key now and then
+        w.keys_pressed = {"left", "right", "up", "down", "space", "return", "1", "2",
+                          "3", "4", "5", "a", "s", "d", "f", "p", "c", "backspace"}
+    w.keys_down = w.keys_pressed
+    w.typed = "hi" if f == 30 else ""
+    w.mouse_x, w.mouse_y = 20 + f %% 60, 20 + f %% 40
+Robot.mouse_down = lambda self, b="left": b == "left" and 20 < self.frame_count < 50
+Robot.mouse_pressed = lambda self, b="left": b == "left" and self.frame_count in (25, 40)
+import io, contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    exec(compile(%(code)r, %(name)r, "exec"), G)
+print("ok")
+'''
+
+DOGFIGHT = r'''
+LIMIT = 3000
+def script(w):
+    w.keys_pressed = {"s"}               # red fires whenever it can; blue flies straight
+    if G.get("planes") and G["planes"][0]["score"] >= 10 and "said" in G:
+        w.close()
+exec(compile(open("dogfight.py").read(), "dogfight.py", "exec"), G)
+red, blue = G["planes"]
+assert red["score"] == 10 and blue["score"] == 0, (red["score"], blue["score"])
+assert G["said"] == "RED wins!", G.get("said")
+print("ok")
+'''
+
+DOGFIGHT_STEER = r'''
+LIMIT = 100
+log = {}
+def script(w):
+    f = w.frame_count
+    w.keys_pressed = {10: {"d"}, 40: {"a"}, 70: {"a"}}.get(f, set())
+    if f in (39, 69, 99):
+        log[f] = G["planes"][0]["turning"]
+exec(compile(open("dogfight.py").read(), "dogfight.py", "exec"), G)
+assert log == {39: 1, 69: 0, 99: -1}, log      # right turns, left straightens, left turns
+print("ok")
+'''
+
+PLATFORMER_FINISH = r'''
+LIMIT = 20000
+hold = [0]
+def script(w):
+    w.keys_down = {"right"} | ({"space"} if hold[0] > 0 else set())
+    hold[0] -= 1
+    p = G.get("pip")
+    if not p or G.get("won"):
+        return
+    assert not (p["y"] > 192), "fell in the water"
+    if p["on_ground"]:                       # jump at holes and beetles
+        ahead = p["x"] + p["width"] + 10
+        hole = not G["solid"](ahead, p["y"] + p["height"] + 2)
+        bug = any(0 < b["x"] - p["x"] < 34 and abs(b["y"] - p["y"]) < 20
+                  and not b["squashed"] for b in G["beetles"])
+        if hole or bug:
+            w.keys_pressed = {"space"}
+            w.keys_down = w.keys_down | {"space"}   # held, or the game makes it a short hop
+            hold[0] = 18
+    if G.get("won"):
+        w.close()
+def ouch():
+    raise AssertionError("ouch at x=%d" % G["pip"]["x"])
+G["__builtins__"] = __builtins__
+src = open("platformer.py").read()
+code = compile(src, "platformer.py", "exec")
+class Done(Exception): pass
+orig_frame = Robot.frame
+def frame(self):
+    if G.get("won"):
+        raise Done()
+    if "ouch" in G and G["ouch"] is not ouch:
+        G["ouch"] = ouch
+    return orig_frame(self)
+Robot.frame = frame
+try:
+    exec(code, G)
+except Done:
+    pass
+assert G.get("won"), "didn't reach the flag"
+assert G["said"].startswith("You did it!"), G.get("said")
+print("ok")
+'''
+
+PLATFORMER_RULES = r'''
+LIMIT = 10
+results = []
+def script(w):
+    if w.frame_count != 5:
+        return
+    p, b = G["pip"], G["beetles"][0]
+    p["x"], p["y"], p["vy"] = b["x"] + 3, b["y"] - 14 + 9, 6     # falling onto a beetle
+    G["move_beetles"]()
+    results.append(("stomp", b["squashed"] > 0 and G["pip"]["vy"] < 0))
+    G["start_level"]()
+    p, b = G["pip"], G["beetles"][1]
+    p["x"], p["y"], p["vy"] = b["x"] + 4, b["y"], 0                # walking into one
+    G["move_beetles"]()
+    results.append(("side hit restarts", G["pip"]["x"] < 60))
+    G["start_level"]()
+    p, c = G["pip"], G["coins"][0]
+    p["x"], p["y"] = c["x"], c["y"]
+    G["collect_coins"]()
+    results.append(("coin", G["pip"]["coins"] == 1))
+    G["start_level"]()
+    p = G["pip"]
+    p["x"], p["y"], p["vy"] = 600, 300, 3
+    G["move_pip"]()
+    results.append(("water restarts", G["pip"]["x"] < 60))
+    G["start_level"]()
+    high = [b for b in G["beetles"] if b["y"] < 120][0]
+    G["pip"]["x"], G["pip"]["y"] = 5, 0
+    xs = []
+    for i in range(2000):
+        G["move_beetles"]()
+        xs.append(high["x"])
+    results.append(("beetle stays on platform", 70 * 16 - 2 <= min(xs) and max(xs) <= 74 * 16 - 14))
+exec(compile(open("platformer.py").read(), "platformer.py", "exec"), G)
+bad = [name for name, good in results if not good]
+assert len(results) == 5 and not bad, bad
+print("ok")
+'''
+
+EDITOR = r'''
+LIMIT = 40
+import shutil, ast
+shutil.copy("art.py", %(tmp)r)
+steps = {5: "down", 7: "down", 14: "n", 16: "h", 18: "shift right", 20: "z", 22: "a", 30: "s"}
+def script(w):
+    f = w.frame_count
+    w.keys_pressed = set(steps.get(f, "").split())
+    w.keys_down = w.keys_pressed
+    w.typed = "my_star" if f == 23 else ""
+    if f == 24:
+        w.keys_pressed = {"return"}
+    w.mouse_x, w.mouse_y = 200, 100
+Robot.mouse_down = lambda self, b="left": b == "left" and self.frame_count in (10, 11)
+Robot.mouse_pressed = lambda self, b="left": b == "left" and self.frame_count == 10
+sys.argv = ["spriteedit.py", %(tmp)r]
+import io, contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    exec(compile(open("spriteedit.py").read(), "spriteedit.py", "exec"), G)
+before = open("art.py").read().split("\n")
+after = open(%(tmp)r).read().split("\n")
+ns = {}
+exec(open(%(tmp)r).read(), ns)
+assert len(ns["PIP_JUMP"]) == 2 and isinstance(ns["PIP_JUMP"][0], list), "new frame"
+assert ns["PIP_JUMP"][0][0][0] == "k" or ns["PIP_JUMP"][0] != ns["PIP_JUMP"][1], "painted"
+assert len(ns["MY_STAR"]) == 16 and len(ns["MY_STAR"][0]) == 16, "new picture"
+assert ns["PIP_RUN"] == __import__("art").PIP_RUN, "other pictures untouched"
+assert after[:40] == before[:40], "comments and palette untouched"
+print("ok")
+'''
+
+
+def main():
+    good = True
+    manual = open(os.path.join(ROOT, "pixelbox-manual.html")).read()
+    examples = re.findall(r'<span class="name">([^<]+\.py)</span>.*?<pre>(.*?)</pre>', manual, re.S)
+    for name, code in examples:
+        good &= run("manual: " + name, EXAMPLE % {"code": html.unescape(code), "name": name})
+    good &= run("dogfight: steering", DOGFIGHT_STEER)
+    good &= run("dogfight: red wins 10-0 and the winner is announced", DOGFIGHT)
+    good &= run("platformer: rules (stomp, ouch, coins, water, patrols)", PLATFORMER_RULES)
+    good &= run("platformer: a robot can finish the level", PLATFORMER_FINISH)
+    tmp = os.path.join(tempfile.mkdtemp(), "art_copy.py")
+    good &= run("spriteedit: paint, frames, undo, new picture, save", EDITOR % {"tmp": tmp})
+    print("\nall good" if good else "\nSOMETHING FAILED")
+    sys.exit(0 if good else 1)
+
+
+main()

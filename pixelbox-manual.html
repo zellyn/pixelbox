@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pixelbox manual</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --text: #23222a; --muted: #6a6878; --line: #e4e1da;
+    --card: #ffffff; --code-bg: #1d1f2e; --code-text: #e8e6f0; --accent: #d9402b;
+    --accent-2: #2f6fe4; --note-bg: #fff6d6; --note-line: #f1d777;
+    --kw: #ff9e7a; --str: #a8e07a; --com: #8a8fb0; --num: #ffd36b; --fn: #8fc6ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15161d; --text: #e9e7ef; --muted: #a09eb0; --line: #2c2e3a;
+      --card: #1c1d26; --code-bg: #0f1017; --note-bg: #2b2715; --note-line: #6b5d22;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+  nav {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 32px 18px 32px 24px; border-right: 1px solid var(--line); font-size: 15px;
+  }
+  nav .logo { font: 800 22px/1.1 ui-monospace, "SF Mono", Menlo, monospace; margin-bottom: 18px; }
+  nav .logo span { color: var(--accent); }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+  nav a:hover { color: var(--text); }
+  nav .group { margin-top: 16px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); opacity: .7; }
+  main { padding: 40px 48px 120px; max-width: 860px; }
+  h1 { font-size: 44px; line-height: 1.1; margin: 0 0 8px; letter-spacing: -.02em; }
+  h1 code { font-size: inherit; color: var(--accent); background: none; padding: 0; }
+  .tagline { color: var(--muted); font-size: 20px; margin: 0 0 28px; }
+  h2 { font-size: 28px; margin: 64px 0 8px; padding-top: 12px; letter-spacing: -.01em; }
+  h3 { font-size: 20px; margin: 32px 0 6px; }
+  p, li { max-width: 70ch; }
+  code {
+    font: 0.88em ui-monospace, "SF Mono", Menlo, monospace;
+    background: var(--line); padding: 1px 5px; border-radius: 4px;
+  }
+  .example { margin: 18px 0 26px; border-radius: 10px; overflow: hidden; background: var(--code-bg); }
+  .example .bar {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px;
+    font: 13px ui-monospace, "SF Mono", Menlo, monospace; color: #a6a3bb; background: rgba(255,255,255,.05);
+  }
+  .example .bar .name { flex: 1; }
+  .example button {
+    font: 600 13px -apple-system, sans-serif; border: 0; border-radius: 6px; padding: 5px 12px;
+    background: #3a3d55; color: #fff; cursor: pointer;
+  }
+  .example button:hover { background: var(--accent-2); }
+  .example button.done { background: #2f9e57; }
+  pre {
+    margin: 0; padding: 14px 18px 18px; overflow-x: auto; color: var(--code-text);
+    font: 14px/1.55 ui-monospace, "SF Mono", Menlo, monospace; tab-size: 4;
+  }
+  .kw { color: var(--kw); } .str { color: var(--str); } .com { color: var(--com); font-style: italic; }
+  .num { color: var(--num); } .fn { color: var(--fn); }
+  .note {
+    background: var(--note-bg); border-left: 4px solid var(--note-line); border-radius: 6px;
+    padding: 10px 16px; margin: 18px 0;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 24px; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  td code { white-space: nowrap; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 14px 0 24px; }
+  .swatch { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); font-size: 14px; }
+  .swatch div { height: 44px; }
+  .swatch span { display: block; padding: 4px 8px; font-family: ui-monospace, Menlo, monospace; }
+  .swatch small { color: var(--muted); }
+  .keys { display: inline-block; font: 600 13px ui-monospace, Menlo, monospace; border: 1px solid var(--line);
+    border-bottom-width: 3px; border-radius: 5px; padding: 0 7px; background: var(--card); }
+  .grid-demo { font: 14px ui-monospace, Menlo, monospace; }
+  @media (max-width: 800px) {
+    .layout { display: block; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 28px 20px 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="logo">pixel<span>box</span></div>
+  <a href="#start">Getting started</a>
+  <a href="#loop">The frame loop</a>
+  <a href="#coords">Where things go</a>
+  <div class="group">Drawing</div>
+  <a href="#colors">Colors</a>
+  <a href="#shapes">Shapes</a>
+  <a href="#text">Text</a>
+  <a href="#sprites">Sprites</a>
+  <div class="group">Input</div>
+  <a href="#keyboard">Keyboard</a>
+  <a href="#mouse">Mouse</a>
+  <a href="#typing">Typing</a>
+  <div class="group">Noise</div>
+  <a href="#sounds">Sounds &amp; beeps</a>
+  <a href="#talking">Talking</a>
+  <a href="#voice-explorer">Voice explorer</a>
+  <div class="group">Projects</div>
+  <a href="#bounce">Bouncing ball</a>
+  <a href="#paint">Paint program</a>
+  <a href="#piano">Piano</a>
+  <a href="#platformer">Platformer</a>
+  <a href="#editor">Sprite editor</a>
+  <a href="#dogfight">Dogfight</a>
+  <a href="#pip">Pip's Big Day</a>
+  <a href="#spriteedit">Sprite editor</a>
+  <div class="group">Look things up</div>
+  <a href="#reference">Everything in one table</a>
+  <a href="#help">When things go wrong</a>
+</nav>
+
+<main>
+<h1><code>pixelbox</code></h1>
+<p class="tagline">Make games and drawings in Python on a Mac. No installing, nothing to set up.</p>
+
+<p>pixelbox is a single file, <code>pixelbox.py</code>. It gives you a window you can draw in, and it
+tells you which keys are pressed and where the mouse is. It can also play beeps and make the computer talk.</p>
+
+<p>Every grey-and-dark box on this page is a complete program. Press <b>Copy</b>, paste it into a
+new file, save it next to <code>pixelbox.py</code>, and run it.</p>
+
+<!-- ============================================================ -->
+<h2 id="start">Getting started</h2>
+<ol>
+  <li>Put <code>pixelbox.py</code> in a folder, for example a folder called <code>games</code>.</li>
+  <li>Make a new file in that <em>same folder</em>, called <code>hello.py</code>, and paste this in:</li>
+</ol>
+
+<div class="example"><div class="bar"><span class="name">hello.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 240, title="Hello", scale=2)
+
+while w.frame():
+    w.clear("navy")
+    w.circle(160, 120, 40, "yellow")
+    w.text(10, 10, "Hello, world!")
+</pre></div>
+
+<ol start="3">
+  <li>Run it in Terminal (or press Run in your editor):</li>
+</ol>
+<div class="example"><div class="bar"><span class="name">Terminal</span><button>Copy</button></div>
+<pre>python3 hello.py</pre></div>
+
+<p>A window opens with a yellow circle in it. Close it with the red button, or press
+<span class="keys">⌘</span> <span class="keys">Q</span>.</p>
+
+<div class="note"><b>Why does <code>from pixelbox import Window</code> work?</b> When Python runs your
+program, it also looks for modules in the folder your program is in. So any <code>.py</code> file
+sitting next to yours can be imported, and that includes ones you write yourself!</div>
+
+<p><code>Window(320, 240, title="Hello", scale=2)</code> makes a window 320 pixels wide and
+240 pixels tall. <code>scale=2</code> draws every pixel twice as big, so the window isn't tiny.
+Try <code>scale=3</code> or <code>scale=1</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="loop">The frame loop</h2>
+<p>Games are like flip books. Every frame, you clear the screen and draw everything again,
+just a tiny bit different. Do it 60 times a second and things look like they're moving.</p>
+
+<p><code>while w.frame():</code> is the flip book. Each time around the loop, <code>w.frame()</code>:</p>
+<ol>
+  <li>shows what you drew last time around,</li>
+  <li>waits so that there are exactly 60 frames each second,</li>
+  <li>checks which keys are pressed and where the mouse is,</li>
+  <li>gives back <code>False</code> once the window is closed, which ends the loop.</li>
+</ol>
+
+<div class="example"><div class="bar"><span class="name">slide.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 240, title="Slide", scale=2)
+x = 0
+
+while w.frame():
+    x = x + 2                 # move a little every frame
+    if x > 320:
+        x = -40               # off the right edge? start again on the left
+    w.clear("black")
+    w.rect(x, 100, 40, 40, "orange")
+</pre></div>
+
+<p>Try removing <code>w.clear("black")</code>. Since nothing gets cleared, the square leaves a trail.</p>
+
+<!-- ============================================================ -->
+<h2 id="coords">Where things go</h2>
+<p>Positions are measured in pixels from the <b>top-left corner</b>. <code>x</code> goes right
+and <code>y</code> goes <b>down</b>. (That's upside-down from math class, but it's how nearly all
+computer graphics work.)</p>
+<pre class="grid-demo" style="color:var(--text);background:none;padding:0 0 10px">
+(0, 0) ──────── x gets bigger ───────▶ (319, 0)
+  │
+  │      w.rect(40, 30, 50, 20, "red")
+  y         starts 40 across, 30 down,
+  │         and is 50 wide, 20 tall
+  ▼
+(0, 239)                               (319, 239)
+</pre>
+<p><code>w.width</code> and <code>w.height</code> tell you the size of the window, so
+<code>w.width / 2</code> is the middle.</p>
+
+<!-- ============================================================ -->
+<h2 id="colors">Colors</h2>
+<p>Anywhere you need a color, you can use a <b>name</b>, a <b>hex code</b> like <code>"#ff8800"</code>
+(the same as on web pages), or <b>red, green and blue amounts</b> from 0 to 255, like
+<code>(255, 136, 0)</code>.</p>
+<div class="swatches" id="swatches"></div>
+<div class="example"><div class="bar"><span class="name">colors.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(300, 100, title="Colors", scale=2)
+
+while w.frame():
+    w.clear("#222233")
+    w.rect(10, 10, 80, 80, "pink")             # a color name
+    w.rect(110, 10, 80, 80, "#33cc99")         # a hex code
+    w.rect(210, 10, 80, 80, (255, 136, 0))     # red, green, blue
+</pre></div>
+
+<p>Mix your own color that changes over time. <code>w.frame_count</code> goes up by one every frame:</p>
+<div class="example"><div class="bar"><span class="name">rainbow.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(256, 100, title="Fade", scale=2)
+
+while w.frame():
+    amount = w.frame_count % 256        # counts 0, 1, 2 ... 255, then 0 again
+    w.clear((amount, 80, 255 - amount))
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="shapes">Shapes</h2>
+<p>Shapes are filled in unless you give a <code>thickness</code>, which draws just the outline.</p>
+<div class="example"><div class="bar"><span class="name">shapes.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 200, title="Shapes", scale=2)
+
+while w.frame():
+    w.clear("navy")
+
+    w.rect(10, 10, 60, 40, "red")                    # x, y, width, height, color
+    w.rect(80, 10, 60, 40, "red", thickness=3)       # just the outline
+
+    w.circle(190, 30, 20, "yellow")                  # middle x, middle y, radius
+    w.circle(250, 30, 20, "yellow", thickness=3)
+
+    w.line(10, 70, 310, 90, "white", thickness=2)    # from x1, y1 to x2, y2
+
+    w.polygon([(40, 110), (70, 170), (10, 170)], "green")          # a triangle
+    w.polygon([(90, 110), (130, 110), (140, 150), (100, 170)],
+              "pink", thickness=2)
+
+    for i in range(20):
+        w.pixel(170 + i * 7, 140, "cyan")            # single pixels
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="text">Text</h2>
+<p><code>w.text(x, y, words, color, size)</code> writes text with its top-left corner at
+<code>x, y</code>. Words can be anything: numbers get turned into text for you.
+<code>w.text_width(words, size)</code> tells you how wide the text will be, which is handy for centering.</p>
+<div class="example"><div class="bar"><span class="name">text.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 160, title="Text", scale=2)
+
+while w.frame():
+    w.clear("black")
+    w.text(10, 10, "Small text", "lightgray", 8)
+    w.text(10, 30, "Normal text")                     # white, size 10
+    w.text(10, 50, "BIG TEXT", "orange", 24)
+
+    seconds = int(w.time)
+    w.text(10, 90, "Seconds so far: " + str(seconds), "green")
+
+    message = "centered!"
+    width = w.text_width(message, 16)
+    w.text((w.width - width) / 2, 125, message, "sky", 16)
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="sprites">Sprites</h2>
+<p>A sprite is a little picture made of letters, one letter for each pixel. A <code>.</code>
+is see-through. The other letters are colors:</p>
+<table style="width:auto">
+  <tr><th>letter</th><th>color</th><th>letter</th><th>color</th><th>letter</th><th>color</th></tr>
+  <tr><td><code>k</code></td><td>black</td><td><code>o</code></td><td>orange</td><td><code>c</code></td><td>cyan</td></tr>
+  <tr><td><code>w</code></td><td>white</td><td><code>y</code></td><td>yellow</td><td><code>p</code></td><td>pink</td></tr>
+  <tr><td><code>a</code></td><td>gray</td><td><code>g</code></td><td>green</td><td><code>u</code></td><td>purple</td></tr>
+  <tr><td><code>r</code></td><td>red</td><td><code>b</code></td><td>blue</td><td><code>n</code></td><td>brown</td></tr>
+</table>
+<p><code>size</code> makes each pixel bigger. A <code>palette</code> lets you change what letters mean,
+so you can make a differently colored copy, or invent your own letters.</p>
+<div class="example"><div class="bar"><span class="name">sprites.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+ROBOT = [
+    "...aa...",
+    ".wwwwww.",
+    ".wkwwkw.",
+    ".wwwwww.",
+    ".wrrrrw.",
+    "aawwwwaa",
+    "..wwww..",
+    "..w..w..",
+]
+
+w = Window(240, 120, title="Sprites", scale=3)
+
+while w.frame():
+    w.clear("navy")
+    w.sprite(20, 20, ROBOT)                                  # actual size
+    w.sprite(50, 20, ROBOT, size=4)                          # 4 times bigger
+    w.sprite(100, 20, ROBOT, palette={"w": "pink"}, size=4)  # pink robot!
+    w.sprite(150, 20, ROBOT, palette={"w": "#88ff88", "k": "red"}, size=4)
+</pre></div>
+
+<h3>Animation</h3>
+<p>Switch between pictures to make something move. <code>w.frame_count // 10 % 2</code> flips between
+0 and 1 every 10 frames.</p>
+<div class="example"><div class="bar"><span class="name">walker.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+WALK = [
+    [
+        "..yyy..",
+        "..yky..",
+        "..yyy..",
+        ".bbbbb.",
+        "b.bbb.b",
+        "..b.b..",
+        ".b...b.",
+    ],
+    [
+        "..yyy..",
+        "..yky..",
+        "..yyy..",
+        ".bbbbb.",
+        ".bbbbb.",
+        "..b.b..",
+        "..b.b..",
+    ],
+]
+
+w = Window(200, 100, title="Walker", scale=3)
+x = 0
+
+while w.frame():
+    x = (x + 1) % w.width
+    picture = WALK[w.frame_count // 10 % 2]
+    w.clear("sky")
+    w.rect(0, 80, 200, 20, "green")
+    w.sprite(x, 52, picture, size=4)
+</pre></div>
+
+<h3>Facing the other way</h3>
+<p><code>flip=True</code> draws a sprite mirrored, so one picture works for both directions.
+This fish turns around at the edges:</p>
+<div class="example"><div class="bar"><span class="name">fish.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+FISH = [
+    "...oooo...",
+    "o.ooooooo.",
+    "oooooookoo",
+    "o.ooooooo.",
+    "...oooo...",
+]
+
+w = Window(240, 120, title="Fish", scale=3)
+x, speed = 0, 1
+
+while w.frame():
+    x = x + speed
+    if x &gt; w.width - 30 or x &lt; 0:
+        speed = -speed                              # turn around at the edges
+    w.clear("navy")
+    w.sprite(x, 50, FISH, size=3, flip=speed &lt; 0)  # flip when swimming left
+</pre></div>
+
+<div class="note"><b>Drawing sprites is easier with the sprite editor.</b> Run
+<code>python3 spriteedit.py my_art.py</code> to paint sprites and animations with the mouse.
+<a href="#spriteedit">More about it below.</a></div>
+
+<!-- ============================================================ -->
+<h2 id="keyboard">Keyboard</h2>
+<p>There are two ways to ask about a key, and they're good for different things:</p>
+<table>
+  <tr><th>use this</th><th>it's True…</th><th>good for</th></tr>
+  <tr><td><code>w.key_down("left")</code></td><td>the whole time the key is held down</td><td>walking, steering, anything smooth</td></tr>
+  <tr><td><code>w.key_pressed("space")</code></td><td>only in the one frame when the key goes down</td><td>jumping, shooting, menus: things that happen once per press</td></tr>
+</table>
+<p>Key names: <code>"a"</code> to <code>"z"</code>, <code>"0"</code> to <code>"9"</code>,
+<code>"left"</code> <code>"right"</code> <code>"up"</code> <code>"down"</code> <code>"space"</code>
+<code>"return"</code> <code>"escape"</code> <code>"tab"</code> <code>"backspace"</code>
+<code>"shift"</code> <code>"control"</code> <code>"option"</code>, and punctuation like
+<code>","</code> <code>"."</code> <code>"/"</code>.</p>
+
+<div class="example"><div class="bar"><span class="name">keys.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 200, title="Keys", scale=2)
+x, y = 150, 90
+jumps = 0
+
+while w.frame():
+    # held down: keeps moving
+    if w.key_down("left"):
+        x = x - 2
+    if w.key_down("right"):
+        x = x + 2
+    if w.key_down("up"):
+        y = y - 2
+    if w.key_down("down"):
+        y = y + 2
+
+    # pressed: counts once per press, even if you hold it
+    if w.key_pressed("space"):
+        jumps = jumps + 1
+
+    w.clear("black")
+    w.rect(x, y, 20, 20, "green")
+    w.text(10, 10, "arrows move. space presses: " + str(jumps))
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="mouse">Mouse</h2>
+<p><code>w.mouse_x</code> and <code>w.mouse_y</code> are where the mouse is.
+<code>w.mouse_down()</code> is True while the button is held; <code>w.mouse_pressed()</code>
+is True just in the frame you click. Add <code>"right"</code> for the right button (or a two-finger click).</p>
+<div class="example"><div class="bar"><span class="name">clicker.py</span><button>Copy</button></div>
+<pre>import random
+from pixelbox import Window
+
+w = Window(320, 240, title="Click the target!", scale=2)
+target_x, target_y = 160, 120
+score = 0
+
+while w.frame():
+    if w.mouse_pressed():
+        dx = w.mouse_x - target_x
+        dy = w.mouse_y - target_y
+        if dx * dx + dy * dy &lt;= 15 * 15:          # inside the circle?
+            score = score + 1
+            w.sound("Pop")
+            target_x = random.randint(20, 300)
+            target_y = random.randint(30, 220)
+
+    w.clear("darkgreen")
+    w.circle(target_x, target_y, 15, "red")
+    w.circle(target_x, target_y, 9, "white")
+    w.circle(target_x, target_y, 4, "red")
+    w.text(8, 6, "score: " + str(score))
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="typing">Typing</h2>
+<p><code>w.typed</code> holds the letters typed since the last frame, with capitals and punctuation
+just as you typed them. Add it onto a string to collect words.</p>
+<div class="example"><div class="bar"><span class="name">typing.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 100, title="Type something", scale=2)
+words = ""
+
+while w.frame():
+    words = words + w.typed
+    if w.key_pressed("backspace"):
+        words = words[:-1]                  # chop off the last letter
+
+    w.clear("black")
+    w.text(10, 10, "Type something:", "gray")
+    cursor = "_" if w.frame_count // 30 % 2 == 0 else ""   # blinks!
+    w.text(10, 40, words + cursor, "yellow", 14)
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="sounds">Sounds &amp; beeps</h2>
+<p><code>w.sound(name)</code> plays one of the Mac's built-in sounds:
+<code>Basso</code> <code>Blow</code> <code>Bottle</code> <code>Frog</code> <code>Funk</code>
+<code>Glass</code> <code>Hero</code> <code>Morse</code> <code>Ping</code> <code>Pop</code>
+<code>Purr</code> <code>Sosumi</code> <code>Submarine</code> <code>Tink</code>.</p>
+
+<p><code>w.tone(frequency, seconds, volume, shape)</code> makes a retro beep:</p>
+<ul>
+  <li><b>frequency</b> is how high the note is. 440 is the A above middle C; bigger is higher.
+    Give two numbers, like <code>(1200, 200)</code>, to slide from one to the other. That's how
+    you get "pew" and "boing" noises.</li>
+  <li><b>seconds</b> is how long it plays (default 0.1).</li>
+  <li><b>volume</b> goes from 0 to 1 (default 0.3).</li>
+  <li><b>shape</b> changes the sound: <code>"square"</code> (buzzy, like old game consoles),
+    <code>"triangle"</code> (softer), <code>"sine"</code> (smooth whistle), <code>"noise"</code>
+    (static, for explosions).</li>
+</ul>
+<div class="example"><div class="bar"><span class="name">noises.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 160, title="Noises", scale=2)
+
+while w.frame():
+    if w.key_pressed("1"):
+        w.tone((1400, 300), 0.1)                    # pew!
+    if w.key_pressed("2"):
+        w.tone((200, 800), 0.25, shape="triangle")  # boing!
+    if w.key_pressed("3"):
+        w.tone((500, 40), 0.6, shape="noise")       # explosion
+    if w.key_pressed("4"):
+        w.tone(880, 0.05, shape="sine")             # blip
+    if w.key_pressed("5"):
+        w.sound("Frog")
+
+    w.clear("black")
+    w.text(10, 10, "Press 1 2 3 4 5", "yellow", 14)
+    w.text(10, 40, "1 pew   2 boing   3 boom", "white", 9)
+    w.text(10, 56, "4 blip  5 frog", "white", 9)
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="talking">Talking</h2>
+<p><code>w.say(words)</code> makes the computer speak out loud. 🗣️</p>
+<ul>
+  <li><code>voice="Zarvox"</code> picks a voice. Some silly ones to try: <code>"Zarvox"</code>
+    <code>"Whisper"</code> <code>"Bad News"</code> <code>"Good News"</code> <code>"Bells"</code>
+    <code>"Boing"</code> <code>"Bubbles"</code> <code>"Cellos"</code> <code>"Jester"</code>
+    <code>"Organ"</code> <code>"Superstar"</code> <code>"Trinoids"</code> <code>"Wobble"</code>.
+    The <a href="#voice-explorer">voice explorer</a> below lets you hear every voice on your Mac.</li>
+  <li><code>speed=300</code> talks fast; <code>speed=90</code> talks slooowly. Normal is about 180.</li>
+  <li><code>w.talking()</code> is True while it's still speaking.</li>
+</ul>
+<h3 id="voice-explorer">Voice explorer</h3>
+<p>Macs come with lots of voices, including ones for other languages (try those speaking
+English!). This program lets each one introduce itself. Use <span class="keys">↑</span>
+<span class="keys">↓</span> to go through them. Each name also gets printed in Terminal,
+so you can copy it into your own <code>w.say(...)</code>.</p>
+<div class="example"><div class="bar"><span class="name">voices.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 120, title="Voice explorer", scale=2)
+voices = w.voices()          # every voice on this Mac, as a list of names
+choice = 0
+changed = True
+
+while w.frame():
+    if w.key_pressed("down"):
+        choice = (choice + 1) % len(voices)     # % wraps around to the start
+        changed = True
+    if w.key_pressed("up"):
+        choice = (choice - 1) % len(voices)
+        changed = True
+    if w.key_pressed("space"):
+        changed = True                          # say it again
+
+    name = voices[choice]
+    if changed:
+        short_name = name.split(" (")[0]        # "Eddy (English (US))" becomes "Eddy"
+        w.say("Hello, my name is " + short_name, voice=name)
+        print(name)
+        changed = False
+
+    w.clear("purple" if w.talking() else "navy")
+    w.text(10, 10, "voice " + str(choice + 1) + " of " + str(len(voices)), "gray", 8)
+    w.text(10, 35, name, "yellow", 14)
+    w.text(10, 100, "up/down: next voice   space: again", "lightgray", 8)
+</pre></div>
+
+<h3>Talker</h3>
+<p>Type something, press <span class="keys">return</span> to hear it, and use
+<span class="keys">↑</span> <span class="keys">↓</span> to change the voice:</p>
+<div class="example"><div class="bar"><span class="name">talker.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 140, title="Talker", scale=2)
+
+FUN_VOICES = ["Zarvox", "Whisper", "Bad News", "Good News", "Bells", "Boing",
+              "Bubbles", "Cellos", "Jester", "Organ", "Superstar", "Trinoids",
+              "Wobble", "Fred", "Albert"]
+voices = [v for v in FUN_VOICES if v in w.voices()] or w.voices()[:1]
+choice = 0
+words = "Hello, I am a computer"
+
+while w.frame():
+    words = words + w.typed
+    if w.key_pressed("backspace"):
+        words = words[:-1]
+    if w.key_pressed("up"):
+        choice = (choice - 1) % len(voices)
+    if w.key_pressed("down"):
+        choice = (choice + 1) % len(voices)
+    if w.key_pressed("return"):
+        w.say(words, voice=voices[choice])
+
+    w.clear("purple" if w.talking() else "black")
+    w.text(10, 10, "voice: " + voices[choice] + "   (up/down)", "yellow")
+    w.text(10, 50, words + "_", "white", 12)
+    w.text(10, 115, "press return to speak", "gray", 8)
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="bounce">Project: bouncing ball</h2>
+<p>Keep the ball's speed in two variables, <code>dx</code> (sideways) and <code>dy</code> (up and down).
+When it hits a wall, flip the speed around.</p>
+<div class="example"><div class="bar"><span class="name">bounce.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 200, title="Bounce", scale=2)
+x, y = 50, 50
+dx, dy = 2, 1.5
+RADIUS = 8
+
+while w.frame():
+    x = x + dx
+    y = y + dy
+    if x &lt; RADIUS or x &gt; w.width - RADIUS:     # hit the left or right wall
+        dx = -dx
+        w.tone(600, 0.03)
+    if y &lt; RADIUS or y &gt; w.height - RADIUS:    # hit the top or bottom
+        dy = -dy
+        w.tone(400, 0.03)
+
+    w.clear("black")
+    w.circle(x, y, RADIUS, "orange")
+</pre></div>
+<p><b>Try:</b> add gravity with <code>dy = dy + 0.1</code> every frame. Add a second ball. Make the
+ball change color every bounce.</p>
+
+<!-- ============================================================ -->
+<h2 id="paint">Project: paint program</h2>
+<p>The trick here: <b>never clear the screen</b>, so everything you draw stays put.</p>
+<div class="example"><div class="bar"><span class="name">paint.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 240, title="Paint", scale=2)
+COLORS = ["white", "red", "orange", "yellow", "green", "sky", "purple", "pink"]
+color = 0
+size = 4
+last_x, last_y = None, None
+w.clear("black")
+
+while w.frame():
+    if w.key_pressed("space"):
+        color = (color + 1) % len(COLORS)
+    if w.key_pressed("up"):
+        size = size + 1
+    if w.key_pressed("down") and size &gt; 1:
+        size = size - 1
+    if w.key_pressed("c"):
+        w.clear("black")
+
+    if w.mouse_down():
+        if last_x is None:
+            last_x, last_y = w.mouse_x, w.mouse_y
+        w.line(last_x, last_y, w.mouse_x, w.mouse_y, COLORS[color], size)
+        last_x, last_y = w.mouse_x, w.mouse_y
+    else:
+        last_x = None
+
+    # the little toolbar at the top
+    w.rect(0, 0, w.width, 14, "darkgray")
+    w.circle(8, 7, min(size, 6), COLORS[color])
+    w.text(20, 2, "space: color  up/down: size  c: clear", "white", 7)
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="piano">Project: piano</h2>
+<p>A dictionary matches each key to a note. The row <span class="keys">A</span> to
+<span class="keys">K</span> plays a scale.</p>
+<div class="example"><div class="bar"><span class="name">piano.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+NOTES = {"a": 262, "s": 294, "d": 330, "f": 349,      # C D E F
+         "g": 392, "h": 440, "j": 494, "k": 523}      # G A B C
+
+w = Window(320, 120, title="Piano", scale=2)
+
+while w.frame():
+    for key in NOTES:
+        if w.key_pressed(key):
+            w.tone(NOTES[key], 0.3, shape="triangle")
+
+    w.clear("darkgray")
+    for i, key in enumerate(NOTES):
+        color = "yellow" if w.key_down(key) else "white"
+        w.rect(10 + i * 38, 20, 34, 80, color)
+        w.text(22 + i * 38, 80, key.upper(), "black", 10)
+</pre></div>
+<p><b>Try:</b> change <code>shape</code> to <code>"square"</code> for an old-console sound, or add the
+black keys on the row above (<span class="keys">W</span> <span class="keys">E</span>
+<span class="keys">T</span> <span class="keys">Y</span> <span class="keys">U</span>).</p>
+
+<!-- ============================================================ -->
+<h2 id="platformer">Project: platformer</h2>
+<p>Platformers need <b>gravity</b>: every frame, the player falls a little faster. Jumping just means
+giving them a big upward speed. Then check if their feet landed on a platform.</p>
+<div class="example"><div class="bar"><span class="name">jumper.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window
+
+w = Window(320, 200, title="Jumper", scale=3)
+
+PLATFORMS = [            # x, y, width, height
+    (0, 185, 320, 15),
+    (60, 145, 60, 6),
+    (160, 115, 60, 6),
+    (250, 80, 60, 6),
+]
+GRAVITY = 0.25
+JUMP = -5.5
+PLAYER_W, PLAYER_H = 10, 12
+
+x, y = 20, 150      # the player's top-left corner
+dy = 0              # up/down speed: negative is up
+on_ground = False
+
+while w.frame():
+    if w.key_down("left"):
+        x = x - 2
+    if w.key_down("right"):
+        x = x + 2
+    if w.key_pressed("space") and on_ground:
+        dy = JUMP
+        w.tone((300, 700), 0.1, shape="triangle")
+
+    dy = dy + GRAVITY
+    y = y + dy
+    on_ground = False
+
+    for px, py, pw, ph in PLATFORMS:
+        feet = y + PLAYER_H
+        side_by_side = x + PLAYER_W &gt; px and x &lt; px + pw
+        # landed if the feet were above the top last frame, and aren't now
+        if dy &gt;= 0 and side_by_side and feet &gt;= py and feet - dy &lt;= py:
+            y = py - PLAYER_H
+            dy = 0
+            on_ground = True
+
+    if y &gt; w.height:     # fell off the bottom: start over
+        x, y, dy = 20, 150, 0
+
+    w.clear("sky")
+    for px, py, pw, ph in PLATFORMS:
+        w.rect(px, py, pw, ph, "darkgreen")
+    w.rect(x, y, PLAYER_W, PLAYER_H, "red")
+    w.text(4, 4, "arrows walk, space jumps", "navy", 8)
+</pre></div>
+<p>For a complete platformer with scrolling, animation, coins and enemies, see
+<a href="#pip">Pip's Big Day</a>.</p>
+<p><b>Try:</b> put a star on the top platform and make touching it win. Add a double jump. Swap the red
+rectangle for a sprite.</p>
+
+<!-- ============================================================ -->
+<h2 id="editor">Project: tiny sprite editor</h2>
+<p>Draw your own sprites! Left-click paints, right-click erases, click a color on the right to switch.
+Press <span class="keys">P</span> and the sprite gets printed in Terminal, ready to paste into a game.
+(This is a small one to learn from. The <a href="#spriteedit">full sprite editor</a> does much more.)</p>
+<div class="example"><div class="bar"><span class="name">sprite_editor.py</span><button>Copy</button></div>
+<pre>from pixelbox import Window, SPRITE_COLORS
+
+SIZE = 8                 # the sprite is 8 by 8 pixels
+CELL = 14                # each one is drawn as a 14 by 14 square
+LETTERS = "kwaroygbcpun"
+grid = [["."] * SIZE for row in range(SIZE)]
+current = "r"
+
+w = Window(SIZE * CELL + 60, SIZE * CELL, title="Sprite editor", scale=3)
+
+while w.frame():
+    col = int(w.mouse_x // CELL)
+    row = int(w.mouse_y // CELL)
+    if col &lt; SIZE and row &lt; SIZE:
+        if w.mouse_down():
+            grid[row][col] = current
+        if w.mouse_down("right"):
+            grid[row][col] = "."
+
+    # clicking the color column picks a color
+    if w.mouse_pressed() and SIZE * CELL + 6 &lt;= w.mouse_x &lt; SIZE * CELL + 18:
+        i = int(w.mouse_y // 9)
+        if i &lt; len(LETTERS):
+            current = LETTERS[i]
+
+    if w.key_pressed("p"):
+        print("[")
+        for line in grid:
+            print('    "' + "".join(line) + '",')
+        print("]")
+        w.sound("Tink")
+    if w.key_pressed("c"):
+        grid = [["."] * SIZE for row in range(SIZE)]
+
+    w.clear("navy")
+    for r in range(SIZE):
+        for c in range(SIZE):
+            letter = grid[r][c]
+            if letter == ".":
+                shade = "darkgray" if (r + c) % 2 == 0 else "gray"   # checkerboard
+            else:
+                shade = SPRITE_COLORS[letter]
+            w.rect(c * CELL, r * CELL, CELL, CELL, shade)
+
+    for i, letter in enumerate(LETTERS):
+        x, y = SIZE * CELL + 6, i * 9
+        w.rect(x, y, 12, 8, SPRITE_COLORS[letter])
+        if letter == current:
+            w.rect(x - 2, y - 1, 16, 10, "white", thickness=1)
+
+    picture = ["".join(line) for line in grid]
+    w.sprite(SIZE * CELL + 26, 6, picture, size=3)       # big preview
+    w.sprite(SIZE * CELL + 30, 40, picture)              # actual size
+    w.text(SIZE * CELL + 24, 90, "P print", "gray", 6)
+    w.text(SIZE * CELL + 24, 100, "C clear", "gray", 6)
+</pre></div>
+
+<!-- ============================================================ -->
+<h2 id="dogfight">Dogfight</h2>
+<p><code>dogfight.py</code> is a complete two-player game that comes with pixelbox. Each pilot has just
+three keys: one to turn left, one to fire, one to turn right. Your plane never stops flying.
+Tap turn-left and it keeps turning until you tap turn-right to straighten out.</p>
+<table style="width:auto">
+  <tr><th></th><th>turn left</th><th>fire</th><th>turn right</th></tr>
+  <tr><td style="color:#e63232"><b>RED</b></td><td><span class="keys">A</span></td><td><span class="keys">S</span></td><td><span class="keys">D</span></td></tr>
+  <tr><td style="color:#6eb4ff"><b>BLUE</b></td><td><span class="keys">J</span></td><td><span class="keys">K</span></td><td><span class="keys">L</span></td></tr>
+</table>
+<p>Read through the code: it's written to be changed. The settings at the top control speeds,
+turning and how many points win. The bottom has a list of remix ideas.</p>
+
+<!-- ============================================================ -->
+<h2 id="pip">Pip's Big Day</h2>
+<p><code>platformer.py</code> is a complete side-scrolling platformer that comes with pixelbox.
+Run left and right, jump with <span class="keys">space</span> (hold it to jump higher),
+collect coins, bounce on beetles, and reach the flag.</p>
+<p>It's made of three parts, and they're all meant to be changed:</p>
+<ul>
+  <li><b>The pictures</b> are in <code>art.py</code>: Pip, the beetles, coins, grass, trees,
+    clouds and water, all made of letters, with their colors in <code>PALETTE</code>.</li>
+  <li><b>The level</b> is the <code>LEVEL</code> map near the top of <code>platformer.py</code>,
+    also made of letters: <code>#</code> is ground, <code>=</code> is a floating platform,
+    <code>c</code> is a coin, <code>e</code> is a beetle, and so on. Gaps in the ground fill with water.</li>
+  <li><b>The rules</b> are the settings (gravity, jump height, speed) and the functions below them.</li>
+</ul>
+<p>Some things worth looking for in the code: the background is drawn in layers that scroll at
+different speeds (<i>parallax</i>), the camera glides after Pip instead of jerking, and you can
+still jump for a moment after running off a ledge (<i>coyote time</i>), which makes the game feel fair.</p>
+
+<!-- ============================================================ -->
+<h2 id="spriteedit">The sprite editor</h2>
+<p><code>spriteedit.py</code> is a paint program for letter sprites, with flipbook animation.
+It opens any Python file, finds the <code>PALETTE</code> and every picture and animation in it,
+and when you save, it writes them back in the same letter format, so your game can use them
+straight away. Comments and code in the file stay as they were; only the pictures you changed
+get rewritten.</p>
+<div class="example"><div class="bar"><span class="name">Terminal</span><button>Copy</button></div>
+<pre>python3 spriteedit.py art.py</pre></div>
+<p>Open <code>art.py</code> to see how Pip's run cycle works frame by frame, or give a new name
+like <code>my_art.py</code> to start a fresh file with one blank sprite.</p>
+<table>
+  <tr><th>do this</th><th>to…</th></tr>
+  <tr><td>left mouse / right mouse</td><td>paint / erase</td></tr>
+  <tr><td>click a color</td><td>choose what to paint with</td></tr>
+  <tr><td><span class="keys">↑</span> <span class="keys">↓</span></td><td>choose a picture (or click its name)</td></tr>
+  <tr><td><span class="keys">←</span> <span class="keys">→</span></td><td>choose a frame of the animation (or click it)</td></tr>
+  <tr><td><span class="keys">N</span></td><td>new frame: a copy of this one, ready to change a little</td></tr>
+  <tr><td><span class="keys">backspace</span></td><td>delete this frame</td></tr>
+  <tr><td><span class="keys">O</span></td><td>onion skin: see the frame before faintly, to line things up</td></tr>
+  <tr><td><span class="keys">,</span> <span class="keys">.</span></td><td>slow down / speed up the preview</td></tr>
+  <tr><td><span class="keys">F</span></td><td>fill tool on/off (paint bucket)</td></tr>
+  <tr><td><span class="keys">I</span></td><td>pick a color by clicking the picture</td></tr>
+  <tr><td><span class="keys">H</span></td><td>flip this frame left-to-right</td></tr>
+  <tr><td><span class="keys">C</span></td><td>clear this frame</td></tr>
+  <tr><td><span class="keys">Z</span></td><td>undo</td></tr>
+  <tr><td><span class="keys">A</span></td><td>add a new picture (type its name, then return)</td></tr>
+  <tr><td><span class="keys">shift</span> + arrows</td><td>make the picture wider, narrower, taller or shorter</td></tr>
+  <tr><td><span class="keys">S</span></td><td>save (closing the window saves too, and the first save keeps a <code>.bak</code> copy of the original)</td></tr>
+</table>
+<div class="note">Adding a second frame turns a picture into an animation, which is a list of pictures.
+If your game draws it with <code>w.sprite(x, y, TREE)</code>, change that to
+<code>w.sprite(x, y, TREE[frame])</code>. To change colors or add new ones, edit the
+<code>PALETTE</code> at the top of the art file in any text editor.</div>
+
+<!-- ============================================================ -->
+<h2 id="reference">Everything in one table</h2>
+<table>
+  <tr><th>code</th><th>what it does</th></tr>
+  <tr><td><code>w = Window(width, height, title, scale, fps=60, smooth=True)</code></td><td>Open the window. <code>smooth=False</code> turns off edge smoothing for crisp pixel art.</td></tr>
+  <tr><td><code>while w.frame():</code></td><td>Show the drawing, wait for the next frame, read input. False once the window closes.</td></tr>
+  <tr><td><code>w.clear(color)</code></td><td>Fill the whole window with one color.</td></tr>
+  <tr><td><code>w.pixel(x, y, color)</code></td><td>Color a single pixel.</td></tr>
+  <tr><td><code>w.rect(x, y, width, height, color, thickness=0)</code></td><td>Rectangle. Filled unless thickness is given.</td></tr>
+  <tr><td><code>w.circle(x, y, radius, color, thickness=0)</code></td><td>Circle centered on x, y.</td></tr>
+  <tr><td><code>w.line(x1, y1, x2, y2, color, thickness=1)</code></td><td>Straight line.</td></tr>
+  <tr><td><code>w.polygon(points, color, thickness=0)</code></td><td>Shape through a list of <code>(x, y)</code> points.</td></tr>
+  <tr><td><code>w.text(x, y, words, color="white", size=10)</code></td><td>Write text, top-left corner at x, y.</td></tr>
+  <tr><td><code>w.text_width(words, size=10)</code></td><td>How many pixels wide the text is.</td></tr>
+  <tr><td><code>w.sprite(x, y, picture, palette=None, size=1, flip=False)</code></td><td>Draw a picture made of letters. <code>flip=True</code> mirrors it.</td></tr>
+  <tr><td><code>w.key_down(name)</code></td><td>True while the key is held.</td></tr>
+  <tr><td><code>w.key_pressed(name)</code></td><td>True in the frame the key goes down.</td></tr>
+  <tr><td><code>w.typed</code></td><td>Letters typed since the last frame.</td></tr>
+  <tr><td><code>w.mouse_x</code>, <code>w.mouse_y</code></td><td>Where the mouse is.</td></tr>
+  <tr><td><code>w.mouse_down(button="left")</code></td><td>True while the mouse button is held.</td></tr>
+  <tr><td><code>w.mouse_pressed(button="left")</code></td><td>True in the frame of the click.</td></tr>
+  <tr><td><code>w.sound(name)</code></td><td>Play a built-in Mac sound.</td></tr>
+  <tr><td><code>w.tone(frequency, seconds=0.1, volume=0.3, shape="square")</code></td><td>Play a beep, or a slide with <code>(start, end)</code>.</td></tr>
+  <tr><td><code>w.say(words, voice=None, speed=None)</code></td><td>Speak out loud.</td></tr>
+  <tr><td><code>w.voices()</code></td><td>List of voice names.</td></tr>
+  <tr><td><code>w.talking()</code></td><td>True while speaking.</td></tr>
+  <tr><td><code>w.width</code>, <code>w.height</code></td><td>Size of the window in pixels.</td></tr>
+  <tr><td><code>w.time</code></td><td>Seconds since the window opened.</td></tr>
+  <tr><td><code>w.frame_count</code></td><td>Frames so far (60 every second).</td></tr>
+  <tr><td><code>w.close()</code></td><td>Close the window from your code.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="help">When things go wrong</h2>
+<table>
+  <tr><th>if you see…</th><th>try this</th></tr>
+  <tr><td><code>No module named 'pixelbox'</code></td><td>Your program and <code>pixelbox.py</code> must be in the same folder. Check the spelling: the file has to be named exactly <code>pixelbox.py</code>.</td></tr>
+  <tr><td>Keys don't do anything</td><td>Click on the game window first, so that it's the one listening to the keyboard.</td></tr>
+  <tr><td>The window opens and closes at once</td><td>Your drawing has to be inside a <code>while w.frame():</code> loop, and the code inside it has to be indented.</td></tr>
+  <tr><td><code>doesn't know the color</code></td><td>Check the spelling, or use a hex code like <code>"#ff8800"</code>. The color list is <a href="#colors">here</a>.</td></tr>
+  <tr><td>Nothing moves</td><td>Did you change the position variable each frame (<code>x = x + 2</code>)? And are you drawing at <code>x</code>, not at a fixed number?</td></tr>
+  <tr><td>Everything leaves a smeary trail</td><td>Start each frame with <code>w.clear(...)</code>.</td></tr>
+  <tr><td>The window is stuck and won't close</td><td>Click on the Terminal window and press <span class="keys">control</span> <span class="keys">C</span>.</td></tr>
+</table>
+<p style="color:var(--muted);margin-top:48px">pixelbox works by using Python's built-in <code>ctypes</code> module
+to talk directly to the Mac's own graphics, sound and speech code. Curious how? Scroll down past
+the instructions at the top of <code>pixelbox.py</code>.</p>
+</main>
+</div>
+
+<script>
+// color swatches (these match the COLORS in pixelbox.py)
+const COLORS = {
+  black: [0,0,0], white: [255,255,255], gray: [128,128,128], lightgray: [192,192,192],
+  darkgray: [64,64,64], red: [230,50,50], darkred: [130,20,30], orange: [255,150,30],
+  yellow: [255,220,50], green: [60,200,80], darkgreen: [20,110,50], blue: [50,100,240],
+  navy: [20,30,90], sky: [110,180,255], cyan: [60,220,230], purple: [150,70,210],
+  pink: [255,130,190], brown: [140,90,50],
+};
+const sw = document.getElementById("swatches");
+for (const [name, [r, g, b]] of Object.entries(COLORS)) {
+  const el = document.createElement("div");
+  el.className = "swatch";
+  el.innerHTML = `<div style="background:rgb(${r},${g},${b})"></div><span>"${name}"<br><small>(${r}, ${g}, ${b})</small></span>`;
+  sw.appendChild(el);
+}
+
+// simple Python syntax coloring
+const KW = /\b(from|import|while|for|in|if|elif|else|and|or|not|is|None|True|False|def|return)\b/g;
+function highlight(code) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return code.split("\n").map(line => {
+    // split off a comment (a # that isn't inside quotes)
+    let inStr = null, cut = -1;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inStr) { if (ch === inStr) inStr = null; }
+      else if (ch === '"' || ch === "'") inStr = ch;
+      else if (ch === "#") { cut = i; break; }
+    }
+    const body = cut >= 0 ? line.slice(0, cut) : line;
+    const comment = cut >= 0 ? line.slice(cut) : "";
+    const parts = body.split(/("[^"]*"|'[^']*')/);
+    const html = parts.map((p, i) => {
+      if (i % 2) return `<span class="str">${esc(p)}</span>`;
+      return esc(p)
+        .replace(KW, '<span class="kw">$1</span>')
+        .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>')
+        .replace(/\.(\w+)\(/g, '.<span class="fn">$1</span>(');
+    }).join("");
+    return html + (comment ? `<span class="com">${esc(comment)}</span>` : "");
+  }).join("\n");
+}
+
+// copy buttons
+document.querySelectorAll(".example").forEach(ex => {
+  const pre = ex.querySelector("pre");
+  const code = pre.textContent;
+  pre.innerHTML = highlight(code);
+  const btn = ex.querySelector("button");
+  btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = code; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+    }
+    btn.textContent = "Copied!"; btn.classList.add("done");
+    setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1500);
+  });
+});
+</script>
+</body>
+</html>
