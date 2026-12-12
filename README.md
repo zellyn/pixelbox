@@ -1,6 +1,6 @@
 # pixelbox
 
-**Version 1.12**: download `pixelbox_1.12.zip` (above, in the file list), unzip it, and you're ready.
+**Version 1.13**: download `pixelbox_1.13.zip` (above, in the file list), unzip it, and you're ready.
 
 ![Pip's Big Day, a platformer made with pixelbox](img/platformer.png)
 
@@ -41,14 +41,33 @@ An AI built the workshop, so that a kid can learn to build things without one.
 
 ## What you can make
 
-| | |
-|---|---|
-| <img src="img/dogfight.png" alt="Dogfight" width="360"> | **Dogfight** (`dogfight.py`): a two-player game where each pilot has just three keys. Your plane never stops flying; tap a key to start turning and tap the other to straighten out. First to 10 wins. |
-| <img src="img/spriteedit.png" alt="Sprite editor" width="360"> | **The sprite editor** (`spriteedit.py`): paint pictures and flipbook animations with the mouse. Sprites are saved as plain text, one letter per pixel, so your game can import them, and you can still read them. Press P to see your art in famous retro palettes. |
-| <img src="img/musicedit.png" alt="Music editor" width="360"> | **The music editor** (`musicedit.py`): a tracker, like the ones 1990s game music was made with. The bottom row of the keyboard is a piano. You get 133 instruments, from square waves to a full orchestra (and a helicopter). |
-| <img src="img/palettes.png" alt="Five palettes" width="360"> | **Famous palettes** (`palettes.py`): PICO-8, DawnBringer, Commodore 64 and more. Letters like `k` (black) and `r` (red) mean the same thing in every palette, so the same robot can be drawn five ways. |
+### Dogfight (`dogfight.py`)
 
-And **Pip's Big Day** (`platformer.py`, at the top): a side-scroller with parallax hills, coyote
+<img src="img/dogfight.png" alt="Dogfight" width="640">
+
+A two-player game where each pilot has just three keys. Your plane never stops flying; tap a key to start turning and tap the other to straighten out. First to 10 wins.
+
+### The sprite editor (`spriteedit.py`)
+
+<img src="img/spriteedit.png" alt="Sprite editor" width="640">
+
+Paint pictures and flipbook animations with the mouse. Sprites are saved as plain text, one letter per pixel, so your game can import them, and you can still read them. Press P to see your art in famous retro palettes.
+
+### The music editor (`musicedit.py`)
+
+<img src="img/musicedit.png" alt="Music editor" width="640">
+
+A tracker, like the ones 1990s game music was made with. The bottom row of the keyboard is a piano. You get 133 instruments, from square waves to a full orchestra (and a helicopter).
+
+### Famous palettes (`palettes.py`)
+
+<img src="img/palettes.png" alt="Five palettes" width="640">
+
+PICO-8, DawnBringer, Commodore 64 and more. Letters like `k` (black) and `r` (red) mean the same thing in every palette, so the same robot can be drawn five ways.
+
+### Pip's Big Day (`platformer.py`)
+
+The picture at the top: a side-scroller with parallax hills, coyote
 time, beetles to bounce on, coins, a theme song, and a cheering crowd at the flag.
 
 ## What's here
